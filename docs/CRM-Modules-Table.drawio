@@ -1,0 +1,92 @@
+<mxfile host="app.diagrams.net" modified="2026-03-10T00:00:00.000Z" agent="Mozilla/5.0" version="24.7.17" type="device">
+  <diagram id="crm-modules-table" name="CRM Modules Table">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="title" value="CRM Modules Overview" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="400" height="30" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="h1" value="Module" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d9e8fb;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="70" width="180" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="h2" value="Entity" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d9e8fb;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="220" y="70" width="220" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="h3" value="Purpose" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d9e8fb;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="440" y="70" width="360" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="h4" value="Owner Role" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d9e8fb;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="70" width="180" height="40" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r1c1" value="Marketing" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="180" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r1c2" value="Campaign, Lead" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="220" y="110" width="220" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r1c3" value="Thu thap lead va quan ly chien dich" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="440" y="110" width="360" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r1c4" value="Marketing Manager" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="800" y="110" width="180" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r2c1" value="Sales" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8faff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="40" y="154" width="180" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r2c2" value="Deal, Quote" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8faff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="220" y="154" width="220" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r2c3" value="Quan ly pipeline va chot doanh thu" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8faff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="440" y="154" width="360" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r2c4" value="Sales Manager" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8faff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="800" y="154" width="180" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r3c1" value="Customer Core" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="40" y="198" width="180" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r3c2" value="Customer" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="220" y="198" width="220" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r3c3" value="Ho so 360 do va health score" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="440" y="198" width="360" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r3c4" value="Business Owner" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="800" y="198" width="180" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r4c1" value="Activities" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8faff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="40" y="242" width="180" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r4c2" value="Activity, Notification" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8faff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="220" y="242" width="220" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r4c3" value="Giao viec, theo doi va cong tac noi bo" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8faff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="440" y="242" width="360" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r4c4" value="Manager" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8faff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="800" y="242" width="180" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r5c1" value="Customer Success" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="40" y="286" width="180" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r5c2" value="Ticket, SLA" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="220" y="286" width="220" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r5c3" value="Ho tro, giai quyet van de va upsell" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="440" y="286" width="360" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r5c4" value="Support Agent" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3b3b3;" vertex="1" parent="1">
+          <mxGeometry x="800" y="286" width="180" height="44" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,131 @@
+// ============================================================================
+// SCHEMA: marketing
+// Tables: campaigns, campaign_channels, web_forms, leads,
+//         lead_scores, lead_activities  (6 tables)
+// Purpose: Campaign management, lead capture, lead scoring, qualification
+// Cross-schema refs: → identity.users
+// Soft refs (no FK): leads.converted_customer_id → customer.customers
+// ============================================================================
+
+// ── Cross-schema tables referenced (stub for diagram rendering) ─────────────
+Table "identity.users" [note: 'stub — defined in identity.dbml'] {
+  id uuid [pk]
+}
+
+// ============================================================================
+
+TableGroup marketing {
+  "marketing.campaigns"
+  "marketing.campaign_channels"
+  "marketing.web_forms"
+  "marketing.leads"
+  "marketing.lead_scores"
+  "marketing.lead_activities"
+}
+
+Table "marketing.campaigns" {
+  id              uuid          [pk, default: `uuid_generate_v4()`]
+  name            varchar(200)  [not null]
+  description     text
+  type            varchar(50)   [not null,
+                                 note: 'Email | SMS | Social | Event | Mixed']
+  status          varchar(50)   [not null, default: 'Draft',
+                                 note: 'Draft | Active | Paused | Completed']
+  budget          decimal(18,2)
+  actual_cost     decimal(18,2) [default: 0]
+  start_date      timestamptz
+  end_date        timestamptz
+  target_audience jsonb         [note: 'filter criteria JSON']
+  tags            text[]
+  created_by      uuid          [not null]
+  created_at      timestamptz   [not null, default: `now()`]
+  updated_at      timestamptz
+}
+
+Table "marketing.campaign_channels" {
+  id            uuid          [pk, default: `uuid_generate_v4()`]
+  campaign_id   uuid          [not null]
+  channel_type  varchar(50)   [not null,
+                               note: 'Email | SMS | Facebook | Google | LinkedIn']
+  configuration jsonb         [note: 'API keys, template refs, audience config']
+  budget        decimal(18,2)
+}
+
+Table "marketing.web_forms" [note: 'Embeddable forms that create Leads on submission'] {
+  id          uuid         [pk, default: `uuid_generate_v4()`]
+  name        varchar(200) [not null]
+  fields      jsonb        [not null, note: 'form field definitions array']
+  campaign_id uuid
+  embed_code  text
+  is_active   boolean      [not null, default: true]
+  created_at  timestamptz  [not null, default: `now()`]
+}
+
+Table "marketing.leads" {
+  id                    uuid         [pk, default: `uuid_generate_v4()`]
+  first_name            varchar(100)
+  last_name             varchar(100)
+  email                 varchar(255)
+  phone                 varchar(50)
+  company               varchar(200)
+  job_title             varchar(100)
+  source                varchar(50)  [not null, default: 'Web',
+                                      note: 'Web | Referral | Campaign | ColdCall | Social | Event']
+  status                varchar(50)  [not null, default: 'New',
+                                      note: 'New | Contacted | Qualified | Unqualified | Converted']
+  score                 int          [not null, default: 0,
+                                      note: '0-100; auto-qualify at score >= 80']
+  assigned_to           uuid
+  campaign_id           uuid
+  web_form_id           uuid
+  converted_customer_id uuid         [note: 'soft ref → customer.customers (no FK — cross-schema boundary)']
+  converted_at          timestamptz
+  created_at            timestamptz  [not null, default: `now()`]
+  updated_at            timestamptz
+
+  indexes {
+    (status, score) [name: 'ix_leads_status_score']
+    email           [name: 'ix_leads_email']
+    assigned_to     [name: 'ix_leads_assigned']
+    campaign_id     [name: 'ix_leads_campaign']
+  }
+}
+
+Table "marketing.lead_scores" [note: 'Append-only scoring log; sum = leads.score'] {
+  id           uuid         [pk, default: `uuid_generate_v4()`]
+  lead_id      uuid         [not null]
+  criteria     varchar(200) [not null,
+                             note: 'EmailOpened+5 | LinkClicked+10 | FormSubmitted+20 | VisitPricing+15']
+  points       int          [not null, note: 'positive or negative']
+  evaluated_at timestamptz  [not null, default: `now()`]
+
+  indexes {
+    lead_id [name: 'ix_lead_scores_lead']
+  }
+}
+
+Table "marketing.lead_activities" [note: 'Behavioral events used for scoring triggers'] {
+  id            uuid        [pk, default: `uuid_generate_v4()`]
+  lead_id       uuid        [not null]
+  activity_type varchar(50) [not null,
+                             note: 'EmailOpened | LinkClicked | FormSubmitted | PageVisited | Called']
+  description   text
+  occurred_at   timestamptz [not null, default: `now()`]
+
+  indexes {
+    (lead_id, occurred_at) [name: 'ix_lead_activities_lead']
+  }
+}
+
+// ============================================================================
+// REFERENCES
+// ============================================================================
+
+Ref: "marketing.campaigns".created_by          > "identity.users".id
+Ref: "marketing.campaign_channels".campaign_id > "marketing.campaigns".id
+Ref: "marketing.web_forms".campaign_id         > "marketing.campaigns".id
+Ref: "marketing.leads".assigned_to             > "identity.users".id
+Ref: "marketing.leads".campaign_id             > "marketing.campaigns".id
+Ref: "marketing.leads".web_form_id             > "marketing.web_forms".id
+Ref: "marketing.lead_scores".lead_id           > "marketing.leads".id
+Ref: "marketing.lead_activities".lead_id       > "marketing.leads".id

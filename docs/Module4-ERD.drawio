@@ -1,0 +1,346 @@
+<mxfile host="app.diagrams.net" modified="2026-03-12T00:00:00.000Z" agent="GitHub Copilot" version="24.7.17" type="device">
+  <diagram id="module4-erd" name="Module 4 – ERD (schema: activities)">
+    <mxGraphModel dx="1300" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1350" pageHeight="880" math="0" shadow="1">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- ═══ TITLE ═══ -->
+        <mxCell id="ttl" value="Entity Relationship Diagram — Module 4: Activities &amp; Collaboration  (PostgreSQL schema: activities)"
+          style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=14;fontStyle=1;"
+          vertex="1" parent="1">
+          <mxGeometry x="30" y="12" width="1280" height="34" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══ LEGEND ═══ -->
+        <mxCell id="lgd" value="🔑 PK (Primary Key)   🔗 FK (Foreign Key)   ∗ = NOT NULL   [dashed border = external module]"
+          style="text;html=1;strokeColor=#999999;fillColor=#f9f9f9;align=center;fontSize=10;rounded=1;"
+          vertex="1" parent="1">
+          <mxGeometry x="380" y="50" width="560" height="22" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════
+             ROW 1  y=80
+             users(30) | activities(330) | tasks(640) | task_assignment_history(960)
+             ═══════════════════════════════════════ -->
+
+        <!-- EXTERNAL: users -->
+        <mxCell id="tbl_users" value="users  [external – Identity Module]"
+          style="swimlane;fontStyle=1;align=center;startSize=26;container=1;collapsible=0;
+                 fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;dashed=1;"
+          vertex="1" parent="1">
+          <mxGeometry x="30" y="80" width="260" height="114" as="geometry"/>
+        </mxCell>
+        <mxCell id="usr_id"    value="🔑 id: UUID"            style="text;strokeColor=#cccccc;fillColor=#fffcd8;align=left;spacingLeft=8;fontSize=10;fontStyle=1;" vertex="1" parent="tbl_users"><mxGeometry y="26"  width="260" height="22" as="geometry"/></mxCell>
+        <mxCell id="usr_name"  value="   full_name: VARCHAR∗"  style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_users"><mxGeometry y="48"  width="260" height="22" as="geometry"/></mxCell>
+        <mxCell id="usr_email" value="   email: VARCHAR∗"      style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_users"><mxGeometry y="70"  width="260" height="22" as="geometry"/></mxCell>
+        <mxCell id="usr_role"  value="   role: UserRole∗"      style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_users"><mxGeometry y="92"  width="260" height="22" as="geometry"/></mxCell>
+
+        <!-- activities -->
+        <mxCell id="tbl_activities" value="activities"
+          style="swimlane;fontStyle=1;align=center;startSize=26;container=1;collapsible=0;
+                 fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="330" y="80" width="270" height="202" as="geometry"/>
+        </mxCell>
+        <mxCell id="act_id"      value="🔑 id: UUID"                          style="text;strokeColor=#cccccc;fillColor=#fffcd8;align=left;spacingLeft=8;fontSize=10;fontStyle=1;" vertex="1" parent="tbl_activities"><mxGeometry y="26"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="act_type"    value="   type: ActivityType∗"                style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_activities"><mxGeometry y="48"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="act_subject" value="   subject: VARCHAR∗"                  style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_activities"><mxGeometry y="70"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="act_status"  value="   status: ActivityStatus∗"            style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_activities"><mxGeometry y="92"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="act_owner"   value="🔗 owner_id: UUID  FK→users"           style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_activities"><mxGeometry y="114" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="act_reltype" value="   related_entity_type: VARCHAR"        style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_activities"><mxGeometry y="136" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="act_relid"   value="   related_entity_id: UUID"             style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_activities"><mxGeometry y="158" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="act_cat"     value="   created_at: TIMESTAMPTZ∗"           style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_activities"><mxGeometry y="180" width="270" height="22" as="geometry"/></mxCell>
+
+        <!-- tasks -->
+        <mxCell id="tbl_tasks" value="tasks"
+          style="swimlane;fontStyle=1;align=center;startSize=26;container=1;collapsible=0;
+                 fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="650" y="80" width="270" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="tsk_id"       value="🔑 id: UUID"                          style="text;strokeColor=#cccccc;fillColor=#fffcd8;align=left;spacingLeft=8;fontSize=10;fontStyle=1;" vertex="1" parent="tbl_tasks"><mxGeometry y="26"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="tsk_actid"    value="🔗 activity_id: UUID  FK→activities"  style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_tasks"><mxGeometry y="48"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="tsk_assgnto"  value="🔗 assigned_to: UUID  FK→users"       style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_tasks"><mxGeometry y="70"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="tsk_assgnby"  value="🔗 assigned_by: UUID  FK→users"       style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_tasks"><mxGeometry y="92"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="tsk_deadline" value="   deadline: TIMESTAMPTZ"              style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_tasks"><mxGeometry y="114" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="tsk_priority" value="   priority: Priority∗"               style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_tasks"><mxGeometry y="136" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="tsk_overdue"  value="   is_overdue: BOOLEAN∗"              style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_tasks"><mxGeometry y="158" width="270" height="22" as="geometry"/></mxCell>
+
+        <!-- task_assignment_history -->
+        <mxCell id="tbl_task_history" value="task_assignment_history"
+          style="swimlane;fontStyle=1;align=center;startSize=26;container=1;collapsible=0;
+                 fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;"
+          vertex="1" parent="1">
+          <mxGeometry x="970" y="80" width="280" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="th_id"        value="🔑 id: UUID"                        style="text;strokeColor=#cccccc;fillColor=#fffcd8;align=left;spacingLeft=8;fontSize=10;fontStyle=1;" vertex="1" parent="tbl_task_history"><mxGeometry y="26"  width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="th_taskid"    value="🔗 task_id: UUID  FK→tasks"         style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_task_history"><mxGeometry y="48"  width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="th_old"       value="🔗 old_assignee: UUID  FK→users"    style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_task_history"><mxGeometry y="70"  width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="th_new"       value="🔗 new_assignee: UUID  FK→users"    style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_task_history"><mxGeometry y="92"  width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="th_changedby" value="🔗 changed_by: UUID  FK→users"      style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_task_history"><mxGeometry y="114" width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="th_changedat" value="   changed_at: TIMESTAMPTZ∗"        style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_task_history"><mxGeometry y="136" width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="th_reason"    value="   reason: VARCHAR"                  style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_task_history"><mxGeometry y="158" width="280" height="22" as="geometry"/></mxCell>
+
+        <!-- ═══════════════════════════════════════
+             NOTE: polymorphic external refs (left col, between row1 and row2)
+             ═══════════════════════════════════════ -->
+        <mxCell id="note_ext"
+          value="&lt;b&gt;Related Entities (External — Polymorphic)&lt;/b&gt;&lt;br/&gt;
+activities.related_entity_type + related_entity_id&lt;br/&gt;
+→ [M1] leads.id   [M2] deals.id&lt;br/&gt;
+→ [M3] customers.id   [M5] tickets.id"
+          style="text;html=1;align=left;verticalAlign=top;strokeColor=#666666;
+                 fillColor=#f5f5f5;fontColor=#333333;fontSize=10;dashed=1;
+                 spacingLeft=6;spacingTop=4;rounded=1;"
+          vertex="1" parent="1">
+          <mxGeometry x="30" y="214" width="260" height="86" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════
+             ROW 2  y=340
+             (gap) | comments(330) | meetings(650) | call_logs(970)
+             ═══════════════════════════════════════ -->
+
+        <!-- comments -->
+        <mxCell id="tbl_comments" value="comments"
+          style="swimlane;fontStyle=1;align=center;startSize=26;container=1;collapsible=0;
+                 fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="330" y="340" width="270" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="cmt_id"        value="🔑 id: UUID"                           style="text;strokeColor=#cccccc;fillColor=#fffcd8;align=left;spacingLeft=8;fontSize=10;fontStyle=1;" vertex="1" parent="tbl_comments"><mxGeometry y="26"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="cmt_enttype"   value="   entity_type: VARCHAR∗"              style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_comments"><mxGeometry y="48"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="cmt_entid"     value="   entity_id: UUID∗"                   style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_comments"><mxGeometry y="70"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="cmt_content"   value="   content: TEXT∗"                     style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_comments"><mxGeometry y="92"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="cmt_createdby" value="🔗 created_by: UUID  FK→users"         style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_comments"><mxGeometry y="114" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="cmt_parentid"  value="🔗 parent_comment_id: UUID  FK→self"   style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_comments"><mxGeometry y="136" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="cmt_createdat" value="   created_at: TIMESTAMPTZ∗"           style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_comments"><mxGeometry y="158" width="270" height="22" as="geometry"/></mxCell>
+
+        <!-- meetings -->
+        <mxCell id="tbl_meetings" value="meetings"
+          style="swimlane;fontStyle=1;align=center;startSize=26;container=1;collapsible=0;
+                 fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="650" y="340" width="270" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="mtg_id"       value="🔑 id: UUID"                          style="text;strokeColor=#cccccc;fillColor=#fffcd8;align=left;spacingLeft=8;fontSize=10;fontStyle=1;" vertex="1" parent="tbl_meetings"><mxGeometry y="26"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="mtg_actid"    value="🔗 activity_id: UUID  FK→activities"  style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_meetings"><mxGeometry y="48"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="mtg_start"    value="   start_time: TIMESTAMPTZ∗"          style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_meetings"><mxGeometry y="70"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="mtg_end"      value="   end_time: TIMESTAMPTZ∗"            style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_meetings"><mxGeometry y="92"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="mtg_location" value="   location: VARCHAR"                  style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_meetings"><mxGeometry y="114" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="mtg_link"     value="   online_link: VARCHAR"               style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_meetings"><mxGeometry y="136" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="mtg_reminder" value="   reminder_before: INT (minutes)"    style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_meetings"><mxGeometry y="158" width="270" height="22" as="geometry"/></mxCell>
+
+        <!-- call_logs -->
+        <mxCell id="tbl_call_logs" value="call_logs"
+          style="swimlane;fontStyle=1;align=center;startSize=26;container=1;collapsible=0;
+                 fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="970" y="340" width="280" height="158" as="geometry"/>
+        </mxCell>
+        <mxCell id="cll_id"        value="🔑 id: UUID"                          style="text;strokeColor=#cccccc;fillColor=#fffcd8;align=left;spacingLeft=8;fontSize=10;fontStyle=1;" vertex="1" parent="tbl_call_logs"><mxGeometry y="26"  width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="cll_actid"     value="🔗 activity_id: UUID  FK→activities"  style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_call_logs"><mxGeometry y="48"  width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="cll_duration"  value="   duration: INT (seconds)"           style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_call_logs"><mxGeometry y="70"  width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="cll_direction" value="   direction: CallDirection"           style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_call_logs"><mxGeometry y="92"  width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="cll_outcome"   value="   outcome: VARCHAR"                  style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_call_logs"><mxGeometry y="114" width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="cll_rec"       value="   recording_url: VARCHAR"             style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_call_logs"><mxGeometry y="136" width="280" height="22" as="geometry"/></mxCell>
+
+        <!-- ═══════════════════════════════════════
+             ROW 3  y=580
+             notif_prefs(30) | notifications(330) | email_logs(650) | attachments(970)
+             ═══════════════════════════════════════ -->
+
+        <!-- notification_preferences -->
+        <mxCell id="tbl_notif_prefs" value="notification_preferences"
+          style="swimlane;fontStyle=1;align=center;startSize=26;container=1;collapsible=0;
+                 fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;"
+          vertex="1" parent="1">
+          <mxGeometry x="30" y="580" width="270" height="136" as="geometry"/>
+        </mxCell>
+        <mxCell id="np_id"      value="🔑 id: UUID"                       style="text;strokeColor=#cccccc;fillColor=#fffcd8;align=left;spacingLeft=8;fontSize=10;fontStyle=1;" vertex="1" parent="tbl_notif_prefs"><mxGeometry y="26"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="np_userid"  value="🔗 user_id: UUID  FK→users"        style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_notif_prefs"><mxGeometry y="48"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="np_evtype"  value="   event_type: VARCHAR∗"            style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_notif_prefs"><mxGeometry y="70"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="np_channel" value="   channel: VARCHAR∗  (InApp|Email)" style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_notif_prefs"><mxGeometry y="92"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="np_enabled" value="   is_enabled: BOOLEAN∗"            style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_notif_prefs"><mxGeometry y="114" width="270" height="22" as="geometry"/></mxCell>
+
+        <!-- notifications -->
+        <mxCell id="tbl_notifications" value="notifications"
+          style="swimlane;fontStyle=1;align=center;startSize=26;container=1;collapsible=0;
+                 fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="330" y="580" width="270" height="202" as="geometry"/>
+        </mxCell>
+        <mxCell id="ntf_id"        value="🔑 id: UUID"                     style="text;strokeColor=#cccccc;fillColor=#fffcd8;align=left;spacingLeft=8;fontSize=10;fontStyle=1;" vertex="1" parent="tbl_notifications"><mxGeometry y="26"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="ntf_userid"    value="🔗 user_id: UUID  FK→users"      style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_notifications"><mxGeometry y="48"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="ntf_type"      value="   type: NotificationType∗"      style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_notifications"><mxGeometry y="70"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="ntf_title"     value="   title: VARCHAR∗"              style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_notifications"><mxGeometry y="92"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="ntf_message"   value="   message: TEXT"                style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_notifications"><mxGeometry y="114" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="ntf_isread"    value="   is_read: BOOLEAN∗"            style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_notifications"><mxGeometry y="136" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="ntf_createdat" value="   created_at: TIMESTAMPTZ∗"    style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_notifications"><mxGeometry y="158" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="ntf_readat"    value="   read_at: TIMESTAMPTZ"         style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_notifications"><mxGeometry y="180" width="270" height="22" as="geometry"/></mxCell>
+
+        <!-- email_logs -->
+        <mxCell id="tbl_email_logs" value="email_logs"
+          style="swimlane;fontStyle=1;align=center;startSize=26;container=1;collapsible=0;
+                 fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="650" y="580" width="270" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="eml_id"      value="🔑 id: UUID"                          style="text;strokeColor=#cccccc;fillColor=#fffcd8;align=left;spacingLeft=8;fontSize=10;fontStyle=1;" vertex="1" parent="tbl_email_logs"><mxGeometry y="26"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="eml_actid"   value="🔗 activity_id: UUID  FK→activities"  style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_email_logs"><mxGeometry y="48"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="eml_sender"  value="   sender: VARCHAR∗"                   style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_email_logs"><mxGeometry y="70"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="eml_recip"   value="   recipient: VARCHAR∗"                style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_email_logs"><mxGeometry y="92"  width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="eml_subject" value="   subject: VARCHAR∗"                  style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_email_logs"><mxGeometry y="114" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="eml_body"    value="   body: TEXT"                          style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_email_logs"><mxGeometry y="136" width="270" height="22" as="geometry"/></mxCell>
+        <mxCell id="eml_sentat"  value="   sent_at: TIMESTAMPTZ"               style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_email_logs"><mxGeometry y="158" width="270" height="22" as="geometry"/></mxCell>
+
+        <!-- attachments -->
+        <mxCell id="tbl_attachments" value="attachments"
+          style="swimlane;fontStyle=1;align=center;startSize=26;container=1;collapsible=0;
+                 fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="970" y="580" width="280" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="att_id"        value="🔑 id: UUID"                    style="text;strokeColor=#cccccc;fillColor=#fffcd8;align=left;spacingLeft=8;fontSize=10;fontStyle=1;" vertex="1" parent="tbl_attachments"><mxGeometry y="26"  width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="att_enttype"   value="   entity_type: VARCHAR∗"       style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_attachments"><mxGeometry y="48"  width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="att_entid"     value="   entity_id: UUID∗"            style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_attachments"><mxGeometry y="70"  width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="att_url"       value="   file_url: VARCHAR∗"          style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_attachments"><mxGeometry y="92"  width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="att_name"      value="   file_name: VARCHAR∗"         style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_attachments"><mxGeometry y="114" width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="att_size"      value="   file_size: INT (bytes)"       style="text;strokeColor=#dddddd;fillColor=none;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_attachments"><mxGeometry y="136" width="280" height="22" as="geometry"/></mxCell>
+        <mxCell id="att_createdby" value="🔗 created_by: UUID  FK→users"  style="text;strokeColor=#cccccc;fillColor=#f0f8ff;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="tbl_attachments"><mxGeometry y="158" width="280" height="22" as="geometry"/></mxCell>
+
+        <!-- ════════════════════════════════════════
+             RELATIONSHIPS  (ER notation)
+             startArrow = source side  |  endArrow = target side
+             Convention: FK table → PK table  (many → one)
+             ════════════════════════════════════════ -->
+
+        <!-- users 1 ──< activities (owner_id) -->
+        <mxCell id="rel_usr_act" value="1 : N&#xa;owner_id"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;
+                 startArrow=ERmandOne;startFill=0;endArrow=ERmany;endFill=0;
+                 strokeColor=#6c8ebf;fontSize=10;fontStyle=1;"
+          edge="1" source="tbl_users" target="tbl_activities" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- users 1 ──< tasks (assigned_to / assigned_by) -->
+        <mxCell id="rel_usr_tsk" value="1 : N&#xa;assigned"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;
+                 startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;
+                 strokeColor=#82b366;fontSize=10;fontStyle=1;"
+          edge="1" source="tbl_users" target="tbl_tasks" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- users 1 ──< task_assignment_history (3 FKs) -->
+        <mxCell id="rel_usr_th" value="1 : N&#xa;old/new/changed_by"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;
+                 startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;
+                 strokeColor=#d79b00;fontSize=10;fontStyle=1;"
+          edge="1" source="tbl_users" target="tbl_task_history" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- users 1 ──< comments (created_by) -->
+        <mxCell id="rel_usr_cmt" value="1 : N&#xa;created_by"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;
+                 startArrow=ERmandOne;startFill=0;endArrow=ERmany;endFill=0;
+                 strokeColor=#9673a6;fontSize=10;fontStyle=1;"
+          edge="1" source="tbl_users" target="tbl_comments" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- users 1 ──< notifications (user_id) -->
+        <mxCell id="rel_usr_ntf" value="1 : N&#xa;user_id"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;
+                 startArrow=ERmandOne;startFill=0;endArrow=ERmany;endFill=0;
+                 strokeColor=#b85450;fontSize=10;fontStyle=1;"
+          edge="1" source="tbl_users" target="tbl_notifications" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- users 1 ──< notification_preferences (user_id) -->
+        <mxCell id="rel_usr_np" value="1 : N&#xa;user_id"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;
+                 startArrow=ERmandOne;startFill=0;endArrow=ERmany;endFill=0;
+                 strokeColor=#b85450;fontSize=10;fontStyle=1;"
+          edge="1" source="tbl_users" target="tbl_notif_prefs" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- users 1 ──< attachments (created_by) -->
+        <mxCell id="rel_usr_att" value="1 : N&#xa;created_by"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;
+                 startArrow=ERmandOne;startFill=0;endArrow=ERmany;endFill=0;
+                 strokeColor=#d6b656;fontSize=10;fontStyle=1;"
+          edge="1" source="tbl_users" target="tbl_attachments" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- activities 1 ──|  tasks (1:1 via activity_id) -->
+        <mxCell id="rel_act_tsk" value="1 : 1"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;
+                 startArrow=ERmandOne;startFill=0;endArrow=ERmandOne;endFill=0;
+                 strokeColor=#82b366;strokeWidth=2;fontSize=10;fontStyle=1;"
+          edge="1" source="tbl_activities" target="tbl_tasks" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- activities 1 ──|  meetings (1:1 via activity_id) -->
+        <mxCell id="rel_act_mtg" value="1 : 1"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;
+                 startArrow=ERmandOne;startFill=0;endArrow=ERmandOne;endFill=0;
+                 strokeColor=#82b366;strokeWidth=2;fontSize=10;fontStyle=1;"
+          edge="1" source="tbl_activities" target="tbl_meetings" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- activities 1 ──|  call_logs (1:1 via activity_id) -->
+        <mxCell id="rel_act_cll" value="1 : 1"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;
+                 startArrow=ERmandOne;startFill=0;endArrow=ERmandOne;endFill=0;
+                 strokeColor=#82b366;strokeWidth=2;fontSize=10;fontStyle=1;"
+          edge="1" source="tbl_activities" target="tbl_call_logs" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- activities 1 ──|  email_logs (1:1 via activity_id) -->
+        <mxCell id="rel_act_eml" value="1 : 1"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;
+                 startArrow=ERmandOne;startFill=0;endArrow=ERmandOne;endFill=0;
+                 strokeColor=#82b366;strokeWidth=2;fontSize=10;fontStyle=1;"
+          edge="1" source="tbl_activities" target="tbl_email_logs" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- tasks 1 ──< task_assignment_history (task_id) -->
+        <mxCell id="rel_tsk_th" value="1 : N&#xa;task_id"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;
+                 startArrow=ERmandOne;startFill=0;endArrow=ERmany;endFill=0;
+                 strokeColor=#d79b00;strokeWidth=2;fontSize=10;fontStyle=1;"
+          edge="1" source="tbl_tasks" target="tbl_task_history" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- comments self-ref (parent_comment_id — optional) -->
+        <mxCell id="rel_cmt_self" value="0..1 : N&#xa;(thread)"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;
+                 exitX=1;exitY=0.75;exitDx=0;exitDy=0;
+                 entryX=1;entryY=0.35;entryDx=0;entryDy=0;
+                 startArrow=ERzeroToOne;startFill=0;endArrow=ERzeroToMany;endFill=0;
+                 strokeColor=#9673a6;strokeWidth=2;fontSize=10;fontStyle=2;"
+          edge="1" source="tbl_comments" target="tbl_comments" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="660" y="460"/>
+              <mxPoint x="660" y="399"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

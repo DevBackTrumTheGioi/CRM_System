@@ -37,7 +37,54 @@ Tiếp thị (Campaign) ──→ Bán hàng (Sales) ──→ Chăm sóc (Suppo
 
 Giải quyết bài toán chuyển đổi: **Lead → Customer → Loyal Customer**
 
-### 1.2 Yêu cầu cốt lõi: Real-time (Thời gian thực)
+### 1.2 Actors (Tác nhân hệ thống)
+
+Hệ thống CRM có **9 actors** chính:
+
+| # | Actor | Code | Mô tả | Xác thực |
+|---|-------|------|--------|----------|
+| 1 | **Guest** | `guest` | Người dùng chưa đăng nhập. Có thể xem landing page, điền WebForm thu thập Lead, xem Knowledge Base công khai | Không cần |
+| 2 | **Lead** | `lead` | Khách hàng tiềm năng đã đăng ký qua WebForm/Campaign. Có thể xem trạng thái yêu cầu của mình, cập nhật thông tin liên hệ | Self-service portal |
+| 3 | **Customer** | `customer` | Khách hàng đã mua hàng (có Deal Won). Có thể tạo Ticket, xem Ticket history, trả lời Survey (NPS/CSAT), xem Knowledge Base, xem báo giá | Portal login |
+| 4 | **Specialist** | `specialist` | Nhân viên chuyên môn (Sales Rep, Marketing Executive). Xử lý leads, deals, activities được gán. Tạo báo giá, log calls/emails | JWT Auth |
+| 5 | **Manager** | `manager` | Quản lý cấp trung (Marketing Manager, Sales Manager, Support Manager, CSM). Gán việc, xem dashboard team, quản lý pipeline/campaign/SLA, phê duyệt | JWT Auth |
+| 6 | **Staff** | `staff` | Nhân viên nội bộ chung (back-office). Xem thông tin customer, tạo activities, comment, xem reports cơ bản | JWT Auth |
+| 7 | **Business Owner** | `business_owner` | Chủ doanh nghiệp / Giám đốc. Xem toàn bộ dashboard real-time, revenue reports, churn rate, sales forecast. Quyền xem mọi dữ liệu nhưng không thao tác trực tiếp | JWT Auth |
+| 8 | **Support Agent** | `support_agent` | Nhân viên hỗ trợ khách hàng. Xử lý tickets được gán, reply ticket, resolve/escalate, quản lý Knowledge Base | JWT Auth |
+| 9 | **System Admin** | `admin` | Quản trị hệ thống. Toàn quyền: quản lý users, roles, cấu hình SLA, pipeline, system settings | JWT Auth |
+
+**Sơ đồ phân cấp quyền:**
+
+```
+                    ┌──────────────┐
+                    │ System Admin │  ← Toàn quyền
+                    └──────┬───────┘
+                           │
+              ┌────────────┼────────────┐
+              ▼            ▼            ▼
+     ┌──────────────┐ ┌─────────┐ ┌──────────────┐
+     │Business Owner│ │ Manager │ │Support Agent │
+     │ (View-only)  │ │(CRUD+   │ │(Ticket ops)  │
+     └──────────────┘ │ Assign) │ └──────────────┘
+                      └────┬────┘
+                           │
+                  ┌────────┼────────┐
+                  ▼        ▼        ▼
+           ┌────────────┐ ┌─────┐ ┌──────────┐
+           │ Specialist │ │Staff│ │ Customer │
+           │(Lead/Deal  │ │(RO +│ │(Portal)  │
+           │ operations)│ │basic│ └──────────┘
+           └────────────┘ └─────┘
+                                    ┌──────┐
+                           ┌────────┤ Lead │ (Self-service)
+                           │        └──────┘
+                           ▼
+                       ┌───────┐
+                       │ Guest │ (Public access)
+                       └───────┘
+```
+
+### 1.3 Yêu cầu cốt lõi: Real-time (Thời gian thực)
 
 | # | Kịch bản | Hành vi mong đợi |
 |---|----------|-------------------|
@@ -253,18 +300,18 @@ CRM-Solution/
 
 | # | Use Case | Actor | Mô tả |
 |---|----------|-------|--------|
-| UC-M01 | Tạo chiến dịch | Marketing Manager | Tạo campaign mới (Draft) |
-| UC-M02 | Kích hoạt chiến dịch | Marketing Manager | Chuyển campaign từ Draft → Active |
-| UC-M03 | Tạm dừng / Hoàn thành chiến dịch | Marketing Manager | Pause hoặc Complete campaign |
-| UC-M04 | Tạo Lead thủ công | Sales Rep, Marketing | Nhập lead bằng tay |
-| UC-M05 | Import Lead (CSV/Excel) | Marketing Manager | Import hàng loạt từ file |
-| UC-M06 | Gán Lead cho nhân viên | Marketing Manager | Assign lead cho Sales Rep |
+| UC-M01 | Tạo chiến dịch | Manager | Tạo campaign mới (Draft) |
+| UC-M02 | Kích hoạt chiến dịch | Manager | Chuyển campaign từ Draft → Active |
+| UC-M03 | Tạm dừng / Hoàn thành chiến dịch | Manager | Pause hoặc Complete campaign |
+| UC-M04 | Tạo Lead thủ công | Specialist, Staff | Nhập lead bằng tay |
+| UC-M05 | Import Lead (CSV/Excel) | Manager | Import hàng loạt từ file |
+| UC-M06 | Gán Lead cho nhân viên | Manager | Assign lead cho Specialist |
 | UC-M07 | Chấm điểm Lead | System (tự động) | Cộng điểm dựa trên hành vi |
-| UC-M08 | Qualify Lead | System / Sales Rep | Chuyển lead sang Qualified |
-| UC-M09 | Convert Lead → Customer | Sales Rep | Chuyển lead thành customer + tạo deal |
-| UC-M10 | Xem Dashboard chiến dịch | Marketing Manager | Tổng lead, conversion rate, cost-per-lead, ROI |
-| UC-M11 | Lọc & tìm kiếm Lead | Sales Rep | Filter theo status, score, campaign, source |
-| UC-M12 | Xem timeline Lead | Sales Rep | Xem lịch sử tương tác của lead |
+| UC-M08 | Qualify Lead | System (tự động), Specialist | Chuyển lead sang Qualified |
+| UC-M09 | Convert Lead → Customer | Specialist | Chuyển lead thành customer + tạo deal |
+| UC-M10 | Xem Dashboard chiến dịch | Manager, Business Owner | Tổng lead, conversion rate, cost-per-lead, ROI |
+| UC-M11 | Lọc & tìm kiếm Lead | Specialist, Manager | Filter theo status, score, campaign, source |
+| UC-M12 | Xem timeline Lead | Specialist, Manager | Xem lịch sử tương tác của lead |
 
 ### 3.4 Domain Events
 
@@ -438,17 +485,17 @@ CRM-Solution/
 
 | # | Use Case | Actor | Mô tả |
 |---|----------|-------|--------|
-| UC-S01 | Tạo Deal | Sales Rep | Tạo deal mới (thủ công hoặc từ Lead convert) |
-| UC-S02 | Chuyển Deal qua Stage | Sales Rep | Kéo thả Deal trên Kanban board |
-| UC-S03 | Đánh dấu Won | Sales Rep | Chốt deal thành công |
-| UC-S04 | Đánh dấu Lost | Sales Rep | Deal thất bại (bắt buộc nhập lý do) |
-| UC-S05 | Tạo báo giá | Sales Rep | Soạn quotation cho deal |
-| UC-S06 | Gửi báo giá | Sales Rep | Gửi quotation cho khách |
-| UC-S07 | Xem Pipeline Board | Sales Rep / Manager | Kanban view toàn bộ deals |
-| UC-S08 | Xem Sales Dashboard | Sales Manager | Total revenue, win rate, avg deal size, cycle length |
-| UC-S09 | Xem Sales Forecast | Sales Manager | Dự báo doanh thu theo tháng/quý |
-| UC-S10 | Quản lý Product | Admin / Manager | CRUD sản phẩm/dịch vụ |
-| UC-S11 | Xem Deal Timeline | Sales Rep | Lịch sử chuyển stage + activities |
+| UC-S01 | Tạo Deal | Specialist | Tạo deal mới (thủ công hoặc từ Lead convert) |
+| UC-S02 | Chuyển Deal qua Stage | Specialist | Kéo thả Deal trên Kanban board |
+| UC-S03 | Đánh dấu Won | Specialist | Chốt deal thành công |
+| UC-S04 | Đánh dấu Lost | Specialist | Deal thất bại (bắt buộc nhập lý do) |
+| UC-S05 | Tạo báo giá | Specialist | Soạn quotation cho deal |
+| UC-S06 | Gửi báo giá | Specialist | Gửi quotation cho khách |
+| UC-S07 | Xem Pipeline Board | Specialist, Manager | Kanban view toàn bộ deals |
+| UC-S08 | Xem Sales Dashboard | Manager, Business Owner | Total revenue, win rate, avg deal size, cycle length |
+| UC-S09 | Xem Sales Forecast | Manager, Business Owner | Dự báo doanh thu theo tháng/quý |
+| UC-S10 | Quản lý Product | System Admin, Manager | CRUD sản phẩm/dịch vụ |
+| UC-S11 | Xem Deal Timeline | Specialist | Lịch sử chuyển stage + activities |
 
 ### 4.4 Domain Events
 
@@ -608,17 +655,17 @@ CRM-Solution/
 
 | # | Use Case | Actor | Mô tả |
 |---|----------|-------|--------|
-| UC-C01 | Tạo Customer | System (từ Lead convert) / Manual | Tạo khách hàng mới |
-| UC-C02 | Cập nhật Customer | Account Owner | Sửa thông tin KH |
-| UC-C03 | Xem Customer 360° | Mọi role | Timeline tổng hợp mọi tương tác |
-| UC-C04 | Thêm Contact | Account Owner | Thêm người liên hệ |
-| UC-C05 | Merge Customers | Admin | Gộp 2 customer trùng |
-| UC-C06 | Tính Health Score | System (scheduled) | Chạy hàng ngày hoặc event-driven |
+| UC-C01 | Tạo Customer | System (tự động), Specialist | Tạo khách hàng mới |
+| UC-C02 | Cập nhật Customer | Specialist, Manager | Sửa thông tin KH |
+| UC-C03 | Xem Customer 360° | System Admin, Business Owner, Manager, Specialist, Staff, Support Agent | Timeline tổng hợp mọi tương tác |
+| UC-C04 | Thêm Contact | Specialist, Manager | Thêm người liên hệ |
+| UC-C05 | Merge Customers | System Admin, Manager | Gộp 2 customer trùng |
+| UC-C06 | Tính Health Score | System (tự động) | Chạy hàng ngày hoặc event-driven |
 | UC-C07 | Cập nhật Lifecycle Stage | System (tự động) | Lead → Customer → Loyal |
-| UC-C08 | Phát hiện trùng | System | Gợi ý merge khi phát hiện duplicate |
-| UC-C09 | Tìm kiếm Customer | Mọi role | Full-text search theo tên, email, phone, company |
-| UC-C10 | Xem Dashboard KH | Manager | Tổng KH, KH mới, churn rate, avg health score |
-| UC-C11 | Thêm ghi chú | Account Owner | Ghi chú nội bộ về KH |
+| UC-C08 | Phát hiện trùng | System (tự động) | Gợi ý merge khi phát hiện duplicate |
+| UC-C09 | Tìm kiếm Customer | System Admin, Business Owner, Manager, Specialist, Staff, Support Agent | Full-text search theo tên, email, phone, company |
+| UC-C10 | Xem Dashboard KH | Manager, Business Owner | Tổng KH, KH mới, churn rate, avg health score |
+| UC-C11 | Thêm ghi chú | Specialist, Staff, Support Agent | Ghi chú nội bộ về KH |
 | UC-C12 | Phân khúc KH | Manager | Tạo/quản lý segment, auto-assign |
 
 ### 5.4 Domain Events
@@ -788,20 +835,20 @@ CRM-Solution/
 
 | # | Use Case | Actor | Mô tả |
 |---|----------|-------|--------|
-| UC-A01 | Tạo Activity | Mọi role | Tạo hoạt động (call, email, meeting, task, note) |
-| UC-A02 | Hoàn thành Activity | Owner | Đánh dấu hoàn thành |
-| UC-A03 | **Gán Task** | **Manager** | **Gán việc cho nhân viên → Real-time notification** |
-| UC-A04 | Log cuộc gọi | Sales Rep / Support | Ghi nhận cuộc gọi |
-| UC-A05 | Log email | Sales Rep | Ghi nhận email đã gửi |
-| UC-A06 | Lên lịch Meeting | Mọi role | Tạo cuộc họp với attendees |
-| UC-A07 | Thêm Comment | Mọi role | Bình luận trên entity (deal, ticket, ...) |
-| UC-A08 | Reply Comment | Mọi role | Trả lời comment (threading) |
-| UC-A09 | Xem My Tasks | Mọi role | Task board cá nhân (filter: status, priority, overdue) |
-| UC-A10 | Xem Overdue Tasks | Manager | Danh sách task quá hạn của team |
-| UC-A11 | Xem Notifications | Mọi role | Danh sách thông báo (paging) |
-| UC-A12 | Đánh dấu đã đọc | Mọi role | Mark as read / Mark all as read |
-| UC-A13 | Xem Activity Feed | Mọi role | Feed hoạt động chung của team |
-| UC-A14 | Upload File | Mọi role | Đính kèm file vào entity |
+| UC-A01 | Tạo Activity | Specialist, Manager, Staff, Support Agent, System Admin | Tạo hoạt động (call, email, meeting, task, note) |
+| UC-A02 | Hoàn thành Activity | Specialist, Manager, Staff, Support Agent | Đánh dấu hoàn thành |
+| UC-A03 | **Gán Task** | **Manager, System Admin** | **Gán việc cho nhân viên → Real-time notification** |
+| UC-A04 | Log cuộc gọi | Specialist, Support Agent | Ghi nhận cuộc gọi |
+| UC-A05 | Log email | Specialist | Ghi nhận email đã gửi |
+| UC-A06 | Lên lịch Meeting | Specialist, Manager, Staff, Support Agent, System Admin | Tạo cuộc họp với attendees |
+| UC-A07 | Thêm Comment | Specialist, Manager, Staff, Support Agent, System Admin | Bình luận trên entity (deal, ticket, ...) |
+| UC-A08 | Reply Comment | Specialist, Manager, Staff, Support Agent, System Admin | Trả lời comment (threading) |
+| UC-A09 | Xem My Tasks | Specialist, Manager, Staff, Support Agent | Task board cá nhân (filter: status, priority, overdue) |
+| UC-A10 | Xem Overdue Tasks | Manager, System Admin | Danh sách task quá hạn của team |
+| UC-A11 | Xem Notifications | System Admin, Business Owner, Manager, Specialist, Staff, Support Agent | Danh sách thông báo (paging) |
+| UC-A12 | Đánh dấu đã đọc | System Admin, Business Owner, Manager, Specialist, Staff, Support Agent | Mark as read / Mark all as read |
+| UC-A13 | Xem Activity Feed | System Admin, Business Owner, Manager, Specialist, Staff, Support Agent | Feed hoạt động chung của team |
+| UC-A14 | Upload File | Specialist, Manager, Staff, Support Agent, System Admin | Đính kèm file vào entity |
 
 ### 6.4 Domain Events
 
@@ -979,21 +1026,21 @@ CRM-Solution/
 
 | # | Use Case | Actor | Mô tả |
 |---|----------|-------|--------|
-| UC-CS01 | **Tạo Ticket** | Customer / Agent | Tạo ticket → **Real-time counter update** |
-| UC-CS02 | Gán Ticket | System (auto) / Manager | Auto-assign hoặc manual assign |
-| UC-CS03 | Reply Ticket | Agent | Phản hồi ticket (public hoặc internal note) |
-| UC-CS04 | Resolve Ticket | Agent | Đánh dấu đã giải quyết |
-| UC-CS05 | Close Ticket | Agent / System | Đóng ticket |
-| UC-CS06 | Reopen Ticket | Customer / Agent | Mở lại ticket |
-| UC-CS07 | Kiểm tra SLA | System (scheduled) | Check SLA breach mỗi 5 phút |
-| UC-CS08 | Escalate Ticket | System (auto) / Manager | Leo thang ticket |
-| UC-CS09 | Tạo Upsell Opportunity | CSM / System | Tạo cơ hội upsell |
-| UC-CS10 | Convert Upsell → Deal | CSM | Chuyển thành Deal trong Sales |
-| UC-CS11 | Gửi NPS Survey | System (auto) | Gửi survey sau resolve |
-| UC-CS12 | Ghi nhận Survey Response | System | Ghi kết quả khảo sát |
-| UC-CS13 | Xem Support Dashboard | Support Manager | Open tickets, avg response, SLA compliance %, CSAT |
-| UC-CS14 | Tìm kiếm Knowledge Base | Agent / Customer | Search bài viết hỗ trợ |
-| UC-CS15 | CRUD Knowledge Base | Agent / Manager | Quản lý bài viết |
+| UC-CS01 | **Tạo Ticket** | Customer, Support Agent | Tạo ticket → **Real-time counter update** |
+| UC-CS02 | Gán Ticket | System (tự động), Manager | Auto-assign hoặc manual assign |
+| UC-CS03 | Reply Ticket | Support Agent, Manager | Phản hồi ticket (public hoặc internal note) |
+| UC-CS04 | Resolve Ticket | Support Agent, Manager | Đánh dấu đã giải quyết |
+| UC-CS05 | Close Ticket | Support Agent, System (tự động) | Đóng ticket |
+| UC-CS06 | Reopen Ticket | Customer, Support Agent | Mở lại ticket |
+| UC-CS07 | Kiểm tra SLA | System (tự động) | Check SLA breach mỗi 5 phút |
+| UC-CS08 | Escalate Ticket | System (tự động), Manager | Leo thang ticket |
+| UC-CS09 | Tạo Upsell Opportunity | Manager, System (tự động) | Tạo cơ hội upsell |
+| UC-CS10 | Convert Upsell → Deal | Manager | Chuyển thành Deal trong Sales |
+| UC-CS11 | Gửi NPS Survey | System (tự động) | Gửi survey sau resolve |
+| UC-CS12 | Ghi nhận Survey Response | Customer | Ghi kết quả khảo sát |
+| UC-CS13 | Xem Support Dashboard | Manager, Business Owner | Open tickets, avg response, SLA compliance %, CSAT |
+| UC-CS14 | Tìm kiếm Knowledge Base | Guest, Customer, Support Agent | Search bài viết hỗ trợ |
+| UC-CS15 | CRUD Knowledge Base | Support Agent, Manager | Quản lý bài viết |
 
 ### 7.4 Domain Events
 
@@ -1273,62 +1320,64 @@ SignalR cho phép server push dữ liệu xuống client ngay lập tức mà kh
 
 | Role | Code | Mô tả |
 |------|------|--------|
-| System Admin | `admin` | Toàn quyền hệ thống |
-| Marketing Manager | `marketing_manager` | Quản lý chiến dịch, leads |
-| Sales Manager | `sales_manager` | Quản lý pipeline, deals, team |
-| Sales Representative | `sales_rep` | Xử lý deals, leads được gán |
-| Support Manager | `support_manager` | Quản lý tickets, SLA, team |
-| Support Agent | `support_agent` | Xử lý tickets được gán |
-| Customer Success Manager | `csm` | Health score, upsell, surveys |
+| System Admin | `admin` | Toàn quyền quản trị hệ thống |
+| Business Owner | `business_owner` | Xem toàn bộ báo cáo, tổng quan (View-only) |
+| Manager | `manager` | Quản lý cấp trung (Marketing, Sales, Support), có quyền assign việc và quản lý team |
+| Specialist | `specialist` | Nhân viên chuyên môn (Sales, Marketing), thực hiện các tác vụ tạo/sửa đổi |
+| Staff | `staff` | Nhân viên nội bộ (back-office), xem thông tin cơ bản và tương tác nội bộ |
+| Support Agent | `support_agent` | Nhân viên hỗ trợ khách hàng, xử lý tickets và knowledge base |
+| Customer | `customer` | Khách hàng đã mua hàng (có Deal Won) |
+| Lead | `lead` | Khách hàng tiềm năng đã đăng ký |
+| Guest | `guest` | Người dùng chưa đăng nhập, thao tác self-service |
 
-### 10.2 Permission Matrix
+### 10.2 Permission Matrix (Internal Roles)
 
-| Permission | Admin | Mkt Mgr | Sales Mgr | Sales Rep | Sup Mgr | Sup Agent | CSM |
-|-----------|-------|---------|-----------|-----------|---------|-----------|-----|
-| **Marketing** | | | | | | | |
-| Campaign.Create | ✅ | ✅ | | | | | |
-| Campaign.Update | ✅ | ✅ | | | | | |
-| Campaign.View | ✅ | ✅ | ✅ | ✅ | | | |
-| Lead.Create | ✅ | ✅ | ✅ | ✅ | | | |
-| Lead.ViewAll | ✅ | ✅ | ✅ | | | | |
-| Lead.ViewOwn | ✅ | ✅ | ✅ | ✅ | | | |
-| Lead.Assign | ✅ | ✅ | ✅ | | | | |
-| Lead.Convert | ✅ | ✅ | ✅ | ✅ | | | |
-| **Sales** | | | | | | | |
-| Pipeline.Manage | ✅ | | ✅ | | | | |
-| Deal.Create | ✅ | | ✅ | ✅ | | | |
-| Deal.ViewAll | ✅ | | ✅ | | | | |
-| Deal.ViewOwn | ✅ | | ✅ | ✅ | | | |
-| Deal.Move | ✅ | | ✅ | ✅ | | | |
-| Deal.Win/Lose | ✅ | | ✅ | ✅ | | | |
-| Quotation.Manage | ✅ | | ✅ | ✅ | | | |
-| Sales.Dashboard | ✅ | | ✅ | | | | |
-| **Customer** | | | | | | | |
-| Customer.Create | ✅ | | ✅ | ✅ | ✅ | | ✅ |
-| Customer.ViewAll | ✅ | ✅ | ✅ | | ✅ | | ✅ |
-| Customer.ViewOwn | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Customer.Update | ✅ | | ✅ | ✅ | | | ✅ |
-| Customer.Merge | ✅ | | | | | | |
-| Customer.360View | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Activities** | | | | | | | |
-| Task.Assign | ✅ | ✅ | ✅ | | ✅ | | ✅ |
-| Task.ViewTeam | ✅ | ✅ | ✅ | | ✅ | | |
-| Activity.Create | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Comment.Create | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Support** | | | | | | | |
-| Ticket.ViewAll | ✅ | | | | ✅ | | ✅ |
-| Ticket.ViewAssigned | ✅ | | | | ✅ | ✅ | |
-| Ticket.Assign | ✅ | | | | ✅ | | |
-| Ticket.Reply | ✅ | | | | ✅ | ✅ | |
-| Ticket.Resolve | ✅ | | | | ✅ | ✅ | |
-| Ticket.Escalate | ✅ | | | | ✅ | ✅ | |
-| SLA.Manage | ✅ | | | | ✅ | | |
-| Support.Dashboard | ✅ | | | | ✅ | | |
-| **Customer Success** | | | | | | | |
-| Upsell.Manage | ✅ | | | | | | ✅ |
-| Survey.Manage | ✅ | | | | | | ✅ |
-| KnowledgeBase.Manage | ✅ | | | | ✅ | ✅ | |
-| KnowledgeBase.View | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Permission | System Admin | Business Owner | Manager | Specialist | Staff | Support Agent |
+|-----------|-------|---------|-----------|-----------|---------|-----------|
+| **Marketing** | | | | | | |
+| Campaign.Create | ✅ | | ✅ | | | |
+| Campaign.Update | ✅ | | ✅ | | | |
+| Campaign.View | ✅ | ✅ | ✅ | ✅ | ✅ | |
+| Lead.Create | ✅ | | ✅ | ✅ | | |
+| Lead.ViewAll | ✅ | ✅ | ✅ | | ✅ | |
+| Lead.ViewOwn | ✅ | | ✅ | ✅ | | |
+| Lead.Assign | ✅ | | ✅ | | | |
+| Lead.Convert | ✅ | | ✅ | ✅ | | |
+| **Sales** | | | | | | |
+| Pipeline.Manage | ✅ | | ✅ | | | |
+| Deal.Create | ✅ | | ✅ | ✅ | | |
+| Deal.ViewAll | ✅ | ✅ | ✅ | | ✅ | |
+| Deal.ViewOwn | ✅ | | ✅ | ✅ | | |
+| Deal.Move | ✅ | | ✅ | ✅ | | |
+| Deal.Win/Lose | ✅ | | ✅ | ✅ | | |
+| Quotation.Manage | ✅ | | ✅ | ✅ | | |
+| Sales.Dashboard | ✅ | ✅ | ✅ | | | |
+| **Customer** | | | | | | |
+| Customer.Create | ✅ | | ✅ | ✅ | | |
+| Customer.ViewAll | ✅ | ✅ | ✅ | | ✅ | ✅ |
+| Customer.ViewOwn | ✅ | | ✅ | ✅ | | ✅ |
+| Customer.Update | ✅ | | ✅ | ✅ | | |
+| Customer.Merge | ✅ | | ✅ | | | |
+| Customer.360View | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Activities** | | | | | | |
+| Task.Assign | ✅ | | ✅ | | | |
+| Task.ViewTeam | ✅ | ✅ | ✅ | | | |
+| Activity.Create | ✅ | | ✅ | ✅ | ✅ | ✅ |
+| Comment.Create | ✅ | | ✅ | ✅ | ✅ | ✅ |
+| **Support** | | | | | | |
+| Ticket.ViewAll | ✅ | ✅ | ✅ | | ✅ | ✅ |
+| Ticket.ViewAssigned | ✅ | | ✅ | | | ✅ |
+| Ticket.Assign | ✅ | | ✅ | | | |
+| Ticket.Reply | ✅ | | ✅ | | | ✅ |
+| Ticket.Resolve | ✅ | | ✅ | | | ✅ |
+| Ticket.Escalate | ✅ | | ✅ | | | ✅ |
+| SLA.Manage | ✅ | | ✅ | | | |
+| Support.Dashboard | ✅ | ✅ | ✅ | | | |
+| **Customer Success** | | | | | | |
+| Upsell.Manage | ✅ | | ✅ | | | |
+| Survey.Manage | ✅ | | ✅ | | | |
+| KnowledgeBase.Manage | ✅ | | ✅ | | | ✅ |
+| KnowledgeBase.View | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ### 10.3 Authentication Flow
 
@@ -1378,7 +1427,7 @@ SignalR cho phép server push dữ liệu xuống client ngay lập tức mà kh
 ║  │       │                              Score ≥ 80?                       │     ║
 ║  │       │                              YES → Qualified                   │     ║
 ║  │       │                                      │                         │     ║
-║  │       │                              Lead Assigned to Sales            │     ║
+║  │       │                              Lead Assigned to Specialist        │     ║
 ║  │       │                                      │                         │     ║
 ║  └───────│──────────────────────────────────────│─────────────────────────┘     ║
 ║          │                                      │                               ║
@@ -1517,8 +1566,15 @@ SignalR cho phép server push dữ liệu xuống client ngay lập tức mà kh
 
 | Thuật ngữ | Giải thích |
 |-----------|-----------|
-| Lead | Khách hàng tiềm năng, chưa mua hàng |
-| Customer | Khách hàng đã mua hàng (có Deal Won) |
+| Guest | Người dùng chưa đăng nhập, truy cập tài nguyên công khai (WebForm, Knowledge Base) |
+| Lead | Khách hàng tiềm năng, chưa mua hàng. Cũng là actor có thể xem trạng thái của mình qua portal |
+| Customer | Khách hàng đã mua hàng (có Deal Won). Là actor có thể tạo Ticket, trả lời Survey qua portal |
+| Specialist | Nhân viên chuyên môn (Sales Rep, Marketing Executive) xử lý leads, deals, activities |
+| Manager | Quản lý cấp trung, gán việc, xem dashboard team, phê duyệt |
+| Staff | Nhân viên nội bộ back-office, quyền hạn cơ bản |
+| Business Owner | Chủ doanh nghiệp / Giám đốc, chủ yếu xem dashboard và reports |
+| Support Agent | Nhân viên hỗ trợ khách hàng, xử lý tickets |
+| System Admin | Quản trị viên hệ thống, toàn quyền |
 | Loyal Customer | Khách hàng trung thành (HealthScore cao + NPS cao + mua thêm) |
 | Deal | Cơ hội bán hàng, có giá trị tiền |
 | Pipeline | Quy trình bán hàng gồm nhiều giai đoạn |
@@ -1535,26 +1591,27 @@ SignalR cho phép server push dữ liệu xuống client ngay lập tức mà kh
 
 ### B. Enum Values Reference
 
-**Lead.Source:** Web, Referral, Campaign, ColdCall, Social, Event  
-**Lead.Status:** New, Contacted, Qualified, Unqualified, Converted  
-**Campaign.Type:** Email, SMS, Social, Event, Mixed  
-**Campaign.Status:** Draft, Active, Paused, Completed  
-**Deal.Status:** Open, Won, Lost  
-**Customer.Type:** Individual, Company  
-**Customer.LifecycleStage:** Lead, Customer, LoyalCustomer  
-**Customer.Status:** Active, Inactive, Churned  
-**Customer.CompanySize:** SMB, MidMarket, Enterprise  
-**Ticket.Status:** New, Open, Pending, Resolved, Closed, Reopened  
-**Ticket.Priority:** Low, Medium, High, Critical  
-**Ticket.Category:** Bug, Question, FeatureRequest, Complaint, Other  
-**Activity.Type:** Call, Email, Meeting, Task, Note  
-**Activity.Status:** Planned, InProgress, Completed, Cancelled  
-**Activity.Priority:** Low, Medium, High, Urgent  
-**Notification.Type:** TaskAssigned, TicketNew, DealWon, Mention, Reminder, SLABreach  
-**UpsellOpportunity.Type:** Upsell, CrossSell, Renewal  
-**UpsellOpportunity.Status:** Identified, Proposed, Accepted, Rejected, Converted  
-**Survey.Type:** NPS, CSAT  
-**Quotation.Status:** Draft, Sent, Accepted, Rejected, Expired  
+**User.Role:** Guest, Lead, Customer, Specialist, Manager, Staff, BusinessOwner, SupportAgent, Admin  
+**Lead.Source:** Web, Referral, Campaign, ColdCall, Social, Event
+**Lead.Status:** New, Contacted, Qualified, Unqualified, Converted
+**Campaign.Type:** Email, SMS, Social, Event, Mixed
+**Campaign.Status:** Draft, Active, Paused, Completed
+**Deal.Status:** Open, Won, Lost
+**Customer.Type:** Individual, Company
+**Customer.LifecycleStage:** Lead, Customer, LoyalCustomer
+**Customer.Status:** Active, Inactive, Churned
+**Customer.CompanySize:** SMB, MidMarket, Enterprise
+**Ticket.Status:** New, Open, Pending, Resolved, Closed, Reopened
+**Ticket.Priority:** Low, Medium, High, Critical
+**Ticket.Category:** Bug, Question, FeatureRequest, Complaint, Other
+**Activity.Type:** Call, Email, Meeting, Task, Note
+**Activity.Status:** Planned, InProgress, Completed, Cancelled
+**Activity.Priority:** Low, Medium, High, Urgent
+**Notification.Type:** TaskAssigned, TicketNew, DealWon, Mention, Reminder, SLABreach
+**UpsellOpportunity.Type:** Upsell, CrossSell, Renewal
+**UpsellOpportunity.Status:** Identified, Proposed, Accepted, Rejected, Converted
+**Survey.Type:** NPS, CSAT
+**Quotation.Status:** Draft, Sent, Accepted, Rejected, Expired
 
 ---
 

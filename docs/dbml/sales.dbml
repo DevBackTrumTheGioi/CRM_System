@@ -1,0 +1,178 @@
+// ============================================================================
+// SCHEMA: sales
+// Tables: pipelines, pipeline_stages, products, deals, deal_products,
+//         deal_stage_history, quotations, quotation_items  (8 tables)
+// Purpose: Pipeline management, deal lifecycle, product catalog, quoting
+// Cross-schema refs: → identity.users, → customer.customers, → customer.contacts
+// Soft refs (no FK): deals.source_lead_id → marketing.leads
+// ============================================================================
+
+// ── Cross-schema stubs ───────────────────────────────────────────────────────
+Table "identity.users" [note: 'stub — defined in identity.dbml'] {
+  id uuid [pk]
+}
+
+Table "customer.customers" [note: 'stub — defined in customer.dbml'] {
+  id uuid [pk]
+}
+
+Table "customer.contacts" [note: 'stub — defined in customer.dbml'] {
+  id uuid [pk]
+}
+
+// ============================================================================
+
+TableGroup sales {
+  "sales.pipelines"
+  "sales.pipeline_stages"
+  "sales.products"
+  "sales.deals"
+  "sales.deal_products"
+  "sales.deal_stage_history"
+  "sales.quotations"
+  "sales.quotation_items"
+}
+
+Table "sales.pipelines" [note: 'One pipeline can be flagged as default'] {
+  id          uuid         [pk, default: `uuid_generate_v4()`]
+  name        varchar(200) [not null]
+  description text
+  is_default  boolean      [not null, default: false]
+  created_at  timestamptz  [not null, default: `now()`]
+}
+
+Table "sales.pipeline_stages" {
+  id            uuid        [pk, default: `uuid_generate_v4()`]
+  pipeline_id   uuid        [not null]
+  name          varchar(100) [not null]
+  display_order int          [not null]
+  probability   int          [not null, default: 0,
+                              note: '0-100; auto-copied to Deal when moved to this stage']
+  color         varchar(7)   [note: 'hex color e.g. #FF5733']
+  is_won_stage  boolean      [not null, default: false]
+  is_lost_stage boolean      [not null, default: false]
+
+  indexes {
+    (pipeline_id, display_order) [name: 'ix_stages_pipeline']
+  }
+}
+
+Table "sales.products" [note: 'Shared catalog; used by Deals, Quotations, Upsell'] {
+  id          uuid          [pk, default: `uuid_generate_v4()`]
+  name        varchar(200)  [not null]
+  sku         varchar(50)   [unique]
+  description text
+  base_price  decimal(18,2) [not null]
+  category    varchar(100)
+  is_active   boolean       [not null, default: true]
+  created_at  timestamptz   [not null, default: `now()`]
+}
+
+Table "sales.deals" {
+  id                  uuid          [pk, default: `uuid_generate_v4()`]
+  title               varchar(300)  [not null]
+  customer_id         uuid          [not null]
+  contact_id          uuid
+  pipeline_id         uuid          [not null]
+  current_stage_id    uuid          [not null]
+  value               decimal(18,2) [not null, default: 0]
+  currency            varchar(10)   [not null, default: 'VND']
+  probability         int           [not null, default: 0,
+                                     note: '0-100; mirrors current stage probability']
+  expected_close_date date
+  actual_close_date   date
+  status              varchar(10)   [not null, default: 'Open',
+                                     note: 'Open | Won | Lost']
+  lost_reason         varchar(500)  [note: 'required when status = Lost']
+  owner_id            uuid          [not null]
+  source_lead_id      uuid          [note: 'soft ref → marketing.leads (no FK)']
+  tags                text[]
+  created_at          timestamptz   [not null, default: `now()`]
+  updated_at          timestamptz
+
+  indexes {
+    (pipeline_id, current_stage_id) [name: 'ix_deals_pipeline_stage']
+    (owner_id, status)              [name: 'ix_deals_owner_status']
+    customer_id                     [name: 'ix_deals_customer']
+    expected_close_date             [name: 'ix_deals_close_date',
+                                     note: 'partial: WHERE status = Open']
+  }
+}
+
+Table "sales.deal_products" [note: 'Line items linked to a deal; price snapshot at add-time'] {
+  id           uuid          [pk, default: `uuid_generate_v4()`]
+  deal_id      uuid          [not null]
+  product_id   uuid          [not null]
+  product_name varchar(200)  [not null, note: 'snapshot — guards against product renames']
+  quantity     int           [not null, default: 1]
+  unit_price   decimal(18,2) [not null]
+  discount     decimal(5,2)  [not null, default: 0, note: '0-100 %']
+  total_price  decimal(18,2) [not null,
+                              note: 'qty × unit_price × (1 − discount/100)']
+}
+
+Table "sales.deal_stage_history" [note: 'Immutable audit log for pipeline funnel analytics'] {
+  id               uuid        [pk, default: `uuid_generate_v4()`]
+  deal_id          uuid        [not null]
+  from_stage_id    uuid        [note: 'NULL on first entry into pipeline']
+  to_stage_id      uuid        [not null]
+  moved_by         uuid        [not null]
+  duration_seconds bigint      [note: 'seconds spent in the previous stage']
+  moved_at         timestamptz [not null, default: `now()`]
+
+  indexes {
+    (deal_id, moved_at) [name: 'ix_deal_history_deal']
+  }
+}
+
+Table "sales.quotations" {
+  id               uuid          [pk, default: `uuid_generate_v4()`]
+  quotation_number varchar(20)   [not null, unique,
+                                  note: 'Auto-generated: QUO-20260001']
+  deal_id          uuid          [not null]
+  status           varchar(20)   [not null, default: 'Draft',
+                                  note: 'Draft | Sent | Accepted | Rejected | Expired']
+  sub_total        decimal(18,2) [not null, default: 0]
+  tax_rate         decimal(5,2)  [not null, default: 0]
+  tax_amount       decimal(18,2) [not null, default: 0]
+  discount_amount  decimal(18,2) [not null, default: 0]
+  total            decimal(18,2) [not null, default: 0,
+                                  note: 'sub_total + tax_amount − discount_amount']
+  valid_until      date
+  note             text
+  sent_at          timestamptz
+  created_by       uuid          [not null]
+  created_at       timestamptz   [not null, default: `now()`]
+}
+
+Table "sales.quotation_items" [note: 'Can include custom (non-catalog) line items when product_id = NULL'] {
+  id           uuid          [pk, default: `uuid_generate_v4()`]
+  quotation_id uuid          [not null]
+  product_id   uuid          [note: 'nullable — custom line item']
+  product_name varchar(200)  [not null]
+  quantity     int           [not null, default: 1]
+  unit_price   decimal(18,2) [not null]
+  discount     decimal(5,2)  [not null, default: 0]
+  total_price  decimal(18,2) [not null]
+}
+
+// ============================================================================
+// REFERENCES
+// ============================================================================
+
+Ref: "sales.pipeline_stages".pipeline_id       > "sales.pipelines".id
+Ref: "sales.deals".customer_id                 > "customer.customers".id
+Ref: "sales.deals".contact_id                  > "customer.contacts".id
+Ref: "sales.deals".pipeline_id                 > "sales.pipelines".id
+Ref: "sales.deals".current_stage_id            > "sales.pipeline_stages".id
+Ref: "sales.deals".owner_id                    > "identity.users".id
+Ref: "sales.deal_products".deal_id             > "sales.deals".id
+Ref: "sales.deal_products".product_id          > "sales.products".id
+Ref: "sales.deal_stage_history".deal_id        > "sales.deals".id
+Ref: "sales.deal_stage_history".from_stage_id  > "sales.pipeline_stages".id
+Ref: "sales.deal_stage_history".to_stage_id    > "sales.pipeline_stages".id
+Ref: "sales.deal_stage_history".moved_by       > "identity.users".id
+Ref: "sales.quotations".deal_id                > "sales.deals".id
+Ref: "sales.quotations".created_by             > "identity.users".id
+Ref: "sales.quotation_items".quotation_id      > "sales.quotations".id
+Ref: "sales.quotation_items".product_id        > "sales.products".id

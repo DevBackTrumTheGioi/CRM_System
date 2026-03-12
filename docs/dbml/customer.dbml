@@ -1,0 +1,148 @@
+// ============================================================================
+// SCHEMA: customer
+// Tables: customers, contacts, customer_segments,
+//         customer_segment_members, customer_timeline, customer_notes  (6 tables)
+// Purpose: Customer 360°, contact management, segmentation, timeline audit
+// Cross-schema refs: → identity.users
+// Soft refs (no FK): customers.created_from_lead_id → marketing.leads
+// ============================================================================
+
+// ── Cross-schema stubs ───────────────────────────────────────────────────────
+Table "identity.users" [note: 'stub — defined in identity.dbml'] {
+  id uuid [pk]
+}
+
+// ============================================================================
+
+TableGroup customer {
+  "customer.customers"
+  "customer.contacts"
+  "customer.customer_segments"
+  "customer.customer_segment_members"
+  "customer.customer_timeline"
+  "customer.customer_notes"
+}
+
+Table "customer.customers" {
+  id                   uuid          [pk, default: `uuid_generate_v4()`]
+  type                 varchar(20)   [not null, default: 'Individual',
+                                      note: 'Individual | Company']
+  name                 varchar(300)  [not null]
+  email                varchar(255)
+  phone                varchar(50)
+  website              varchar(500)
+  industry             varchar(100)
+  company_size         varchar(30)   [note: 'SMB | MidMarket | Enterprise']
+  tax_code             varchar(50)
+  // ── Billing Address (EF Core Owned Type — flattened) ──────────────────────
+  billing_street       varchar(500)
+  billing_city         varchar(100)
+  billing_state        varchar(100)
+  billing_country      varchar(100)
+  billing_zip          varchar(20)
+  // ── Shipping Address ──────────────────────────────────────────────────────
+  shipping_street      varchar(500)
+  shipping_city        varchar(100)
+  shipping_state       varchar(100)
+  shipping_country     varchar(100)
+  shipping_zip         varchar(20)
+  // ── Lifecycle & Health ────────────────────────────────────────────────────
+  lifecycle_stage      varchar(30)   [not null, default: 'Lead',
+                                      note: 'Lead | Customer | LoyalCustomer']
+  health_score         int           [not null, default: 50,
+                                      note: '0-100; weighted formula: deals+tickets+interactions+satisfaction']
+  status               varchar(20)   [not null, default: 'Active',
+                                      note: 'Active | Inactive | Churned']
+  total_revenue        decimal(18,2) [not null, default: 0]
+  last_interaction_at  timestamptz
+  account_owner_id     uuid
+  created_from_lead_id uuid          [note: 'soft ref → marketing.leads (no FK — cross-schema boundary)']
+  tags                 text[]
+  created_at           timestamptz   [not null, default: `now()`]
+  updated_at           timestamptz
+
+  indexes {
+    email                           [name: 'ix_customers_email']
+    (lifecycle_stage, health_score) [name: 'ix_customers_lifecycle']
+    account_owner_id                [name: 'ix_customers_owner']
+  }
+}
+
+Table "customer.contacts" [note: 'People within a Company customer; one can be primary'] {
+  id                 uuid         [pk, default: `uuid_generate_v4()`]
+  customer_id        uuid         [not null]
+  first_name         varchar(100)
+  last_name          varchar(100)
+  email              varchar(255)
+  phone              varchar(50)
+  job_title          varchar(100)
+  department         varchar(100)
+  is_primary         boolean      [not null, default: false]
+  is_billing_contact boolean      [not null, default: false]
+  created_at         timestamptz  [not null, default: `now()`]
+
+  indexes {
+    customer_id [name: 'ix_contacts_customer']
+  }
+}
+
+Table "customer.customer_segments" [note: 'Static or auto-assign segments for targeted campaigns'] {
+  id             uuid         [pk, default: `uuid_generate_v4()`]
+  name           varchar(200) [not null]
+  description    text
+  criteria       jsonb        [not null,
+                               note: 'e.g. {"revenue_gt":100000,"industry":"Tech"}']
+  auto_assign    boolean      [not null, default: false]
+  customer_count int          [not null, default: 0,
+                               note: 'cached; updated via trigger on member change']
+  created_at     timestamptz  [not null, default: `now()`]
+}
+
+Table "customer.customer_segment_members" [note: 'Junction: customer ↔ segment (many-to-many)'] {
+  customer_id uuid        [not null]
+  segment_id  uuid        [not null]
+  assigned_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (customer_id, segment_id) [pk]
+  }
+}
+
+Table "customer.customer_timeline" [note: 'Append-only cross-module audit trail for Customer 360° view'] {
+  id           uuid         [pk, default: `uuid_generate_v4()`]
+  customer_id  uuid         [not null]
+  event_type   varchar(50)  [not null,
+                             note: 'DealCreated | DealWon | TicketOpened | NoteAdded | EmailSent | SegmentAdded ...']
+  event_source varchar(50)  [not null,
+                             note: 'Marketing | Sales | Support | Activities']
+  title        varchar(300) [not null]
+  description  text
+  metadata     jsonb        [note: '{ dealId, ticketId, activityId, amount, ... }']
+  created_by   uuid
+  occurred_at  timestamptz  [not null, default: `now()`]
+
+  indexes {
+    (customer_id, occurred_at) [name: 'ix_timeline_customer_date']
+  }
+}
+
+Table "customer.customer_notes" {
+  id          uuid        [pk, default: `uuid_generate_v4()`]
+  customer_id uuid        [not null]
+  content     text        [not null]
+  created_by  uuid        [not null]
+  created_at  timestamptz [not null, default: `now()`]
+}
+
+// ============================================================================
+// REFERENCES
+// ============================================================================
+
+Ref: "customer.customers".account_owner_id           > "identity.users".id
+Ref: "customer.contacts".customer_id                 > "customer.customers".id
+Ref: "customer.customer_segment_members".customer_id > "customer.customers".id
+Ref: "customer.customer_segment_members".segment_id  > "customer.customer_segments".id
+Ref: "customer.customer_timeline".customer_id        > "customer.customers".id
+Ref: "customer.customer_timeline".created_by         > "identity.users".id
+Ref: "customer.customer_notes".customer_id           > "customer.customers".id
+Ref: "customer.customer_notes".created_by            > "identity.users".id
