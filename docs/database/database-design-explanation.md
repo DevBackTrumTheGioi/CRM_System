@@ -474,3 +474,671 @@ Cột `title` có GIN trigram index (`pg_trgm`) với partial condition `WHERE i
 | Lead scoring | 1 cột số | **Append-only log + raw events** |
 
 Database v2 được thiết kế để phản ánh đúng nghiệp vụ, hỗ trợ real-time, mở rộng được khi thêm module mới, và production-grade với constraints + indexes đầy đủ.
+
+
+## Giải thích chi tiết các trường (Fields) trong từng bảng
+
+### Module / Schema: `Activities`
+
+#### Bảng: `identity.users`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `-` | Khóa chính (Primary Key) định danh duy nhất. |
+
+#### Bảng: `activities.activities`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `type` | `varchar(20)` | Có | `-` | Phân loại dữ liệu (Enum/String). |
+| `subject` | `varchar(300)` | Có | `-` | Tiêu đề chính của loại hoạt động (Task, Email, Call...). |
+| `description` | `text` | Không | `-` | Mô tả chi tiết/Nội dung văn bản dài. |
+| `status` | `varchar(20)` | Có | `'Planned'` | Trạng thái hiện tại của quy trình (vd: Active, Completed, Pending...). |
+| `priority` | `varchar(10)` | Có | `'Medium'` | Mức độ ưu tiên (Low, Medium, High). |
+| `due_date` | `timestamptz` | Không | `-` | Hạn chót dự kiến (bao gồm giờ). |
+| `completed_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động completed. |
+| `related_entity_type` | `varchar(50)` | Không | `-` | Customer | Deal | Lead | Ticket — polymorphic discriminator |
+| `related_entity_id` | `uuid` | Không | `-` | polymorphic FK (no DB constraint) |
+| `owner_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng owner. |
+| `is_archived` | `boolean` | Có | `false` | Cờ đánh dấu lưu trữ (ẩn đi nhưng không xóa). |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+| `updated_at` | `timestamptz` | Không | `-` | Thời điểm bản ghi được cập nhật lần cuối. |
+
+#### Bảng: `activities.tasks`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `activity_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng activity. |
+| `assigned_to` | `uuid` | Có | `-` | User ID của người được phân công phụ trách. |
+| `assigned_by` | `uuid` | Có | `-` | User ID của người đã thực hiện thao tác phân công. |
+| `deadline` | `timestamptz` | Có | `-` | Thời hạn hoàn thành tối đa. |
+| `priority` | `varchar(10)` | Có | `'Medium'` | Mức độ ưu tiên (Low, Medium, High). |
+| `is_overdue` | `boolean` | Có | `false` | Cờ đánh dấu nếu hoạt động đã bị quá hạn so với deadline. |
+
+#### Bảng: `activities.task_assignment_history`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `task_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng task. |
+| `old_assignee` | `uuid` | Không | `-` | NULL = initial assignment |
+| `new_assignee` | `uuid` | Có | `-` | Lưu trữ dữ liệu thuộc tính new_assignee. |
+| `changed_by` | `uuid` | Có | `-` | Lưu trữ dữ liệu thuộc tính changed_by. |
+| `reason` | `varchar(500)` | Không | `-` | Lưu trữ dữ liệu thuộc tính reason. |
+| `changed_at` | `timestamptz` | Có | `now()` | Thời gian thực hiện hành động changed. |
+
+#### Bảng: `activities.meetings`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `activity_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng activity. |
+| `location` | `varchar(500)` | Không | `-` | Lưu trữ dữ liệu thuộc tính location. |
+| `online_link` | `varchar(500)` | Không | `-` | Lưu trữ dữ liệu thuộc tính online_link. |
+| `start_time` | `timestamptz` | Có | `-` | Lưu trữ dữ liệu thuộc tính start_time. |
+| `end_time` | `timestamptz` | Có | `-` | must be > start_time |
+| `reminder_before` | `int` | Không | `-` | minutes before start_time; NULL = no reminder |
+
+#### Bảng: `activities.meeting_attendees`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `meeting_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng meeting. |
+| `user_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng user. |
+| `rsvp` | `varchar(20)` | Không | `'Pending'` | Lưu trữ dữ liệu thuộc tính rsvp. |
+
+#### Bảng: `activities.call_logs`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `activity_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng activity. |
+| `direction` | `varchar(10)` | Có | `-` | Inbound | Outbound |
+| `duration` | `int` | Có | `0` | seconds |
+| `outcome` | `varchar(20)` | Không | `-` | Answered | NoAnswer | Voicemail | Busy |
+| `recording_url` | `varchar(500)` | Không | `-` | Lưu trữ dữ liệu thuộc tính recording_url. |
+
+#### Bảng: `activities.email_logs`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `activity_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng activity. |
+| `sender` | `varchar(255)` | Có | `-` | Lưu trữ dữ liệu thuộc tính sender. |
+| `recipient` | `varchar(255)` | Có | `-` | Lưu trữ dữ liệu thuộc tính recipient. |
+| `cc` | `varchar(500)` | Không | `-` | Lưu trữ dữ liệu thuộc tính cc. |
+| `subject` | `varchar(300)` | Có | `-` | Tiêu đề chính của loại hoạt động (Task, Email, Call...). |
+| `body` | `text` | Không | `-` | Lưu trữ dữ liệu thuộc tính body. |
+| `sent_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động sent. |
+| `opened_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động opened. |
+| `clicked_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động clicked. |
+
+#### Bảng: `activities.comments`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `entity_type` | `varchar(50)` | Có | `-` | Lưu trữ dữ liệu thuộc tính entity_type. |
+| `entity_id` | `uuid` | Có | `-` | polymorphic FK (no DB constraint) |
+| `content` | `text` | Có | `-` | Nội dung chi tiết (Text, HTML). |
+| `created_by` | `uuid` | Có | `-` | Khóa ngoại liên kết tới User thực hiện hành động tạo. |
+| `parent_comment_id` | `uuid` | Không | `-` | self-ref for thread nesting; NULL = root |
+| `is_archived` | `boolean` | Có | `false` | Cờ đánh dấu lưu trữ (ẩn đi nhưng không xóa). |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+
+#### Bảng: `activities.notifications`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `user_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng user. |
+| `type` | `varchar(30)` | Có | `-` | Phân loại dữ liệu (Enum/String). |
+| `title` | `varchar(200)` | Có | `-` | Lưu trữ dữ liệu thuộc tính title. |
+| `message` | `text` | Không | `-` | Lưu trữ dữ liệu thuộc tính message. |
+| `is_read` | `boolean` | Có | `false` | Cờ đánh dấu tài liệu/thông báo đã được đọc hay chưa. |
+| `read_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động read. |
+| `action_url` | `varchar(500)` | Không | `-` | Lưu trữ dữ liệu thuộc tính action_url. |
+| `related_entity_type` | `varchar(50)` | Không | `-` | Lưu trữ dữ liệu thuộc tính related_entity_type. |
+| `related_entity_id` | `uuid` | Không | `-` | Khóa ngoại liên kết tới bảng related_entity. |
+| `event_id` | `uuid` | Không | `-` | Khóa ngoại liên kết tới bảng event. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+
+#### Bảng: `activities.notification_preferences`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `user_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng user. |
+| `event_type` | `varchar(30)` | Có | `-` | matches notifications.type values |
+| `channel` | `varchar(20)` | Có | `'InApp'` | Lưu trữ dữ liệu thuộc tính channel. |
+| `is_enabled` | `boolean` | Có | `true` | Lưu trữ dữ liệu thuộc tính is_enabled. |
+| `snoozed_until` | `timestamptz` | Không | `-` | NULL = not snoozed |
+
+#### Bảng: `activities.attachments`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `entity_type` | `varchar(50)` | Có | `-` | Lưu trữ dữ liệu thuộc tính entity_type. |
+| `entity_id` | `uuid` | Có | `-` | polymorphic FK (no DB constraint) |
+| `file_name` | `varchar(255)` | Có | `-` | Lưu trữ dữ liệu thuộc tính file_name. |
+| `file_url` | `varchar(500)` | Có | `-` | Lưu trữ dữ liệu thuộc tính file_url. |
+| `file_size` | `int` | Có | `-` | bytes; max 10 MB enforced in application |
+| `content_type` | `varchar(100)` | Có | `-` | MIME type e.g. application/pdf, image/png |
+| `uploaded_by` | `uuid` | Có | `-` | Lưu trữ dữ liệu thuộc tính uploaded_by. |
+| `uploaded_at` | `timestamptz` | Có | `now()` | Thời gian thực hiện hành động uploaded. |
+
+### Module / Schema: `Customer`
+
+#### Bảng: `identity.users`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `-` | Khóa chính (Primary Key) định danh duy nhất. |
+
+#### Bảng: `customer.customers`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `type` | `varchar(20)` | Có | `'Individual'` | Phân loại dữ liệu (Enum/String). |
+| `name` | `varchar(300)` | Có | `-` | Tên gọi/Tiêu đề của đối tượng. |
+| `email` | `varchar(255)` | Không | `-` | Địa chỉ email liên hệ. |
+| `phone` | `varchar(50)` | Không | `-` | Lưu trữ dữ liệu thuộc tính phone. |
+| `website` | `varchar(500)` | Không | `-` | Trang web trực tuyến (Website URL). |
+| `industry` | `varchar(100)` | Không | `-` | Lĩnh vực / Ngành nghề kinh doanh của đối tác. |
+| `company_size` | `varchar(30)` | Không | `-` | SMB | MidMarket | Enterprise |
+| `tax_code` | `varchar(50)` | Không | `-` | Mã số thuế doanh nghiệp. |
+| `billing_street` | `varchar(500)` | Không | `-` | Lưu trữ dữ liệu thuộc tính billing_street. |
+| `billing_city` | `varchar(100)` | Không | `-` | Lưu trữ dữ liệu thuộc tính billing_city. |
+| `billing_state` | `varchar(100)` | Không | `-` | Lưu trữ dữ liệu thuộc tính billing_state. |
+| `billing_country` | `varchar(100)` | Không | `-` | Lưu trữ dữ liệu thuộc tính billing_country. |
+| `billing_zip` | `varchar(20)` | Không | `-` | Lưu trữ dữ liệu thuộc tính billing_zip. |
+| `shipping_street` | `varchar(500)` | Không | `-` | Lưu trữ dữ liệu thuộc tính shipping_street. |
+| `shipping_city` | `varchar(100)` | Không | `-` | Lưu trữ dữ liệu thuộc tính shipping_city. |
+| `shipping_state` | `varchar(100)` | Không | `-` | Lưu trữ dữ liệu thuộc tính shipping_state. |
+| `shipping_country` | `varchar(100)` | Không | `-` | Lưu trữ dữ liệu thuộc tính shipping_country. |
+| `shipping_zip` | `varchar(20)` | Không | `-` | Lưu trữ dữ liệu thuộc tính shipping_zip. |
+| `lifecycle_stage` | `varchar(30)` | Có | `'Lead'` | Lưu trữ dữ liệu thuộc tính lifecycle_stage. |
+| `health_score` | `int` | Có | `50` | Lưu trữ dữ liệu thuộc tính health_score. |
+| `status` | `varchar(20)` | Có | `'Active'` | Trạng thái hiện tại của quy trình (vd: Active, Completed, Pending...). |
+| `total_revenue` | `decimal(18,2)` | Có | `0` | Lưu trữ dữ liệu thuộc tính total_revenue. |
+| `last_interaction_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động last_interaction. |
+| `account_owner_id` | `uuid` | Không | `-` | Khóa ngoại liên kết tới bảng account_owner. |
+| `created_from_lead_id` | `uuid` | Không | `-` | soft ref → marketing.leads (no FK — cross-schema boundary) |
+| `tags` | `text[]` | Không | `-` | Lưu trữ dữ liệu thuộc tính tags. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+| `updated_at` | `timestamptz` | Không | `-` | Thời điểm bản ghi được cập nhật lần cuối. |
+
+#### Bảng: `customer.contacts`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `customer_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng customer. |
+| `first_name` | `varchar(100)` | Không | `-` | Tên khách hàng/người dùng. |
+| `last_name` | `varchar(100)` | Không | `-` | Họ khách hàng/người dùng. |
+| `email` | `varchar(255)` | Không | `-` | Địa chỉ email liên hệ. |
+| `phone` | `varchar(50)` | Không | `-` | Lưu trữ dữ liệu thuộc tính phone. |
+| `job_title` | `varchar(100)` | Không | `-` | Lưu trữ dữ liệu thuộc tính job_title. |
+| `department` | `varchar(100)` | Không | `-` | Lưu trữ dữ liệu thuộc tính department. |
+| `is_primary` | `boolean` | Có | `false` | Lưu trữ dữ liệu thuộc tính is_primary. |
+| `is_billing_contact` | `boolean` | Có | `false` | Lưu trữ dữ liệu thuộc tính is_billing_contact. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+
+#### Bảng: `customer.customer_segments`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `name` | `varchar(200)` | Có | `-` | Tên gọi/Tiêu đề của đối tượng. |
+| `description` | `text` | Không | `-` | Mô tả chi tiết/Nội dung văn bản dài. |
+| `criteria` | `jsonb` | Có | `-` | Lưu trữ dữ liệu thuộc tính criteria. |
+
+#### Bảng: `customer.customer_segment_members`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `customer_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng customer. |
+| `segment_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng segment. |
+| `assigned_at` | `timestamptz` | Có | `now()` | Thời gian thực hiện hành động assigned. |
+
+#### Bảng: `customer.customer_timeline`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `customer_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng customer. |
+| `event_type` | `varchar(50)` | Có | `-` | Lưu trữ dữ liệu thuộc tính event_type. |
+| `event_source` | `varchar(50)` | Có | `-` | Lưu trữ dữ liệu thuộc tính event_source. |
+| `title` | `varchar(300)` | Có | `-` | Lưu trữ dữ liệu thuộc tính title. |
+| `description` | `text` | Không | `-` | Mô tả chi tiết/Nội dung văn bản dài. |
+| `metadata` | `jsonb` | Không | `-` | Lưu trữ dữ liệu thuộc tính metadata. |
+
+#### Bảng: `customer.customer_notes`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `customer_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng customer. |
+| `content` | `text` | Có | `-` | Nội dung chi tiết (Text, HTML). |
+| `created_by` | `uuid` | Có | `-` | Khóa ngoại liên kết tới User thực hiện hành động tạo. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+
+### Module / Schema: `Identity`
+
+#### Bảng: `identity.users`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `email` | `varchar(255)` | Có | `-` | Địa chỉ email liên hệ. |
+| `password_hash` | `varchar(500)` | Có | `-` | Mật khẩu đã được mã hóa (băm) an toàn bằng thuật toán. |
+| `full_name` | `varchar(200)` | Có | `-` | Họ và tên đầy đủ. |
+| `phone_number` | `varchar(50)` | Không | `-` | Số điện thoại liên lạc. |
+| `avatar_url` | `varchar(500)` | Không | `-` | Đường dẫn HTTP (URL) chứa ảnh đại diện. |
+| `is_active` | `boolean` | Có | `true` | Trạng thái kích hoạt (hoạt động/vô hiệu hóa). |
+| `last_login_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động last_login. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+| `updated_at` | `timestamptz` | Không | `-` | Thời điểm bản ghi được cập nhật lần cuối. |
+
+#### Bảng: `identity.roles`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `code` | `varchar(50)` | Có | `-` | Mã định danh (mã duy nhất do người dùng/hệ thống định nghĩa). |
+| `name` | `varchar(100)` | Có | `-` | Tên gọi/Tiêu đề của đối tượng. |
+| `description` | `text` | Không | `-` | Mô tả chi tiết/Nội dung văn bản dài. |
+
+#### Bảng: `identity.user_roles`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `user_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng user. |
+| `role_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng role. |
+| `assigned_at` | `timestamptz` | Có | `now()` | Thời gian thực hiện hành động assigned. |
+
+#### Bảng: `identity.permissions`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `code` | `varchar(100)` | Có | `-` | Mã định danh (mã duy nhất do người dùng/hệ thống định nghĩa). |
+| `module` | `varchar(50)` | Có | `-` | Tên module hệ thống mà dữ liệu này trực thuộc. |
+| `description` | `text` | Không | `-` | Mô tả chi tiết/Nội dung văn bản dài. |
+
+#### Bảng: `identity.role_permissions`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `role_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng role. |
+| `permission_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng permission. |
+
+#### Bảng: `identity.refresh_tokens`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `user_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng user. |
+| `token` | `varchar(500)` | Có | `-` | Lưu trữ dữ liệu thuộc tính token. |
+| `expires_at` | `timestamptz` | Có | `-` | Thời gian thực hiện hành động expires. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+| `revoked_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động revoked. |
+
+### Module / Schema: `Marketing`
+
+#### Bảng: `identity.users`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `-` | Khóa chính (Primary Key) định danh duy nhất. |
+
+#### Bảng: `marketing.campaigns`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `name` | `varchar(200)` | Có | `-` | Tên gọi/Tiêu đề của đối tượng. |
+| `description` | `text` | Không | `-` | Mô tả chi tiết/Nội dung văn bản dài. |
+| `type` | `varchar(50)` | Có | `-` | Phân loại dữ liệu (Enum/String). |
+| `status` | `varchar(50)` | Có | `'Draft'` | Trạng thái hiện tại của quy trình (vd: Active, Completed, Pending...). |
+| `budget` | `decimal(18,2)` | Không | `-` | Lưu trữ dữ liệu thuộc tính budget. |
+| `actual_cost` | `decimal(18,2)` | Không | `0` | Lưu trữ dữ liệu thuộc tính actual_cost. |
+| `start_date` | `timestamptz` | Không | `-` | Lưu trữ dữ liệu thuộc tính start_date. |
+| `end_date` | `timestamptz` | Không | `-` | Lưu trữ dữ liệu thuộc tính end_date. |
+| `target_audience` | `jsonb` | Không | `-` | filter criteria JSON |
+| `tags` | `text[]` | Không | `-` | Lưu trữ dữ liệu thuộc tính tags. |
+| `created_by` | `uuid` | Có | `-` | Khóa ngoại liên kết tới User thực hiện hành động tạo. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+| `updated_at` | `timestamptz` | Không | `-` | Thời điểm bản ghi được cập nhật lần cuối. |
+
+#### Bảng: `marketing.campaign_channels`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `campaign_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng campaign. |
+| `channel_type` | `varchar(50)` | Có | `-` | Lưu trữ dữ liệu thuộc tính channel_type. |
+| `configuration` | `jsonb` | Không | `-` | API keys, template refs, audience config |
+| `budget` | `decimal(18,2)` | Không | `-` | Lưu trữ dữ liệu thuộc tính budget. |
+
+#### Bảng: `marketing.web_forms`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `name` | `varchar(200)` | Có | `-` | Tên gọi/Tiêu đề của đối tượng. |
+| `fields` | `jsonb` | Có | `-` | form field definitions array |
+| `campaign_id` | `uuid` | Không | `-` | Khóa ngoại liên kết tới bảng campaign. |
+| `embed_code` | `text` | Không | `-` | Lưu trữ dữ liệu thuộc tính embed_code. |
+| `is_active` | `boolean` | Có | `true` | Trạng thái kích hoạt (hoạt động/vô hiệu hóa). |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+
+#### Bảng: `marketing.leads`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `first_name` | `varchar(100)` | Không | `-` | Tên khách hàng/người dùng. |
+| `last_name` | `varchar(100)` | Không | `-` | Họ khách hàng/người dùng. |
+| `email` | `varchar(255)` | Không | `-` | Địa chỉ email liên hệ. |
+| `phone` | `varchar(50)` | Không | `-` | Lưu trữ dữ liệu thuộc tính phone. |
+| `company` | `varchar(200)` | Không | `-` | Lưu trữ dữ liệu thuộc tính company. |
+| `job_title` | `varchar(100)` | Không | `-` | Lưu trữ dữ liệu thuộc tính job_title. |
+| `source` | `varchar(50)` | Có | `'Web'` | Nguồn phân phối/Nơi tạo ra dữ liệu (VD: Web, Mobile, Referral). |
+| `status` | `varchar(50)` | Có | `'New'` | Trạng thái hiện tại của quy trình (vd: Active, Completed, Pending...). |
+| `score` | `int` | Có | `0` | Điểm số được hệ thống tự động/đánh giá (Scoring). |
+| `assigned_to` | `uuid` | Không | `-` | User ID của người được phân công phụ trách. |
+| `campaign_id` | `uuid` | Không | `-` | Khóa ngoại liên kết tới bảng campaign. |
+| `web_form_id` | `uuid` | Không | `-` | Khóa ngoại liên kết tới bảng web_form. |
+| `converted_customer_id` | `uuid` | Không | `-` | soft ref → customer.customers (no FK — cross-schema boundary) |
+| `converted_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động converted. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+| `updated_at` | `timestamptz` | Không | `-` | Thời điểm bản ghi được cập nhật lần cuối. |
+
+#### Bảng: `marketing.lead_scores`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `lead_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng lead. |
+| `criteria` | `varchar(200)` | Có | `-` | Lưu trữ dữ liệu thuộc tính criteria. |
+| `points` | `int` | Có | `-` | positive or negative |
+| `evaluated_at` | `timestamptz` | Có | `now()` | Thời gian thực hiện hành động evaluated. |
+
+#### Bảng: `marketing.lead_activities`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `lead_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng lead. |
+| `activity_type` | `varchar(50)` | Có | `-` | Lưu trữ dữ liệu thuộc tính activity_type. |
+| `description` | `text` | Không | `-` | Mô tả chi tiết/Nội dung văn bản dài. |
+| `occurred_at` | `timestamptz` | Có | `now()` | Thời gian thực hiện hành động occurred. |
+
+### Module / Schema: `Sales`
+
+#### Bảng: `identity.users`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `-` | Khóa chính (Primary Key) định danh duy nhất. |
+
+#### Bảng: `customer.customers`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `-` | Khóa chính (Primary Key) định danh duy nhất. |
+
+#### Bảng: `customer.contacts`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `-` | Khóa chính (Primary Key) định danh duy nhất. |
+
+#### Bảng: `sales.pipelines`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `name` | `varchar(200)` | Có | `-` | Tên gọi/Tiêu đề của đối tượng. |
+| `description` | `text` | Không | `-` | Mô tả chi tiết/Nội dung văn bản dài. |
+| `is_default` | `boolean` | Có | `false` | Lưu trữ dữ liệu thuộc tính is_default. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+
+#### Bảng: `sales.pipeline_stages`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `pipeline_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng pipeline. |
+| `name` | `varchar(100)` | Có | `-` | Tên gọi/Tiêu đề của đối tượng. |
+| `display_order` | `int` | Có | `-` | Lưu trữ dữ liệu thuộc tính display_order. |
+| `probability` | `int` | Có | `0` | Lưu trữ dữ liệu thuộc tính probability. |
+| `color` | `varchar(7)` | Không | `-` | hex color e.g. #FF5733 |
+| `is_won_stage` | `boolean` | Có | `false` | Lưu trữ dữ liệu thuộc tính is_won_stage. |
+| `is_lost_stage` | `boolean` | Có | `false` | Lưu trữ dữ liệu thuộc tính is_lost_stage. |
+
+#### Bảng: `sales.products`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `name` | `varchar(200)` | Có | `-` | Tên gọi/Tiêu đề của đối tượng. |
+| `sku` | `varchar(50)` | Không | `-` | Lưu trữ dữ liệu thuộc tính sku. |
+| `description` | `text` | Không | `-` | Mô tả chi tiết/Nội dung văn bản dài. |
+| `base_price` | `decimal(18,2)` | Có | `-` | Lưu trữ dữ liệu thuộc tính base_price. |
+| `category` | `varchar(100)` | Không | `-` | Lưu trữ dữ liệu thuộc tính category. |
+| `is_active` | `boolean` | Có | `true` | Trạng thái kích hoạt (hoạt động/vô hiệu hóa). |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+
+#### Bảng: `sales.deals`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `title` | `varchar(300)` | Có | `-` | Lưu trữ dữ liệu thuộc tính title. |
+| `customer_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng customer. |
+| `contact_id` | `uuid` | Không | `-` | Khóa ngoại liên kết tới bảng contact. |
+| `pipeline_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng pipeline. |
+| `current_stage_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng current_stage. |
+| `value` | `decimal(18,2)` | Có | `0` | Lưu trữ dữ liệu thuộc tính value. |
+| `currency` | `varchar(10)` | Có | `'VND'` | Đơn vị tiền tệ (VD: USD, VND). |
+| `probability` | `int` | Có | `0` | Lưu trữ dữ liệu thuộc tính probability. |
+| `expected_close_date` | `date` | Không | `-` | Ngày dự kiến có thể chốt giao dịch sales. |
+| `actual_close_date` | `date` | Không | `-` | Lưu trữ dữ liệu thuộc tính actual_close_date. |
+| `status` | `varchar(10)` | Có | `'Open'` | Trạng thái hiện tại của quy trình (vd: Active, Completed, Pending...). |
+| `lost_reason` | `varchar(500)` | Không | `-` | required when status = Lost |
+| `owner_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng owner. |
+| `source_lead_id` | `uuid` | Không | `-` | soft ref → marketing.leads (no FK) |
+| `tags` | `text[]` | Không | `-` | Lưu trữ dữ liệu thuộc tính tags. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+| `updated_at` | `timestamptz` | Không | `-` | Thời điểm bản ghi được cập nhật lần cuối. |
+
+#### Bảng: `sales.deal_products`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `deal_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng deal. |
+| `product_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng product. |
+| `product_name` | `varchar(200)` | Có | `-` | snapshot — guards against product renames |
+| `quantity` | `int` | Có | `1` | Lưu trữ dữ liệu thuộc tính quantity. |
+| `unit_price` | `decimal(18,2)` | Có | `-` | Lưu trữ dữ liệu thuộc tính unit_price. |
+| `discount` | `decimal(5,2)` | Có | `0` | 0-100 % |
+| `total_price` | `decimal(18,2)` | Có | `-` | Lưu trữ dữ liệu thuộc tính total_price. |
+
+#### Bảng: `sales.deal_stage_history`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `deal_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng deal. |
+| `from_stage_id` | `uuid` | Không | `-` | NULL on first entry into pipeline |
+| `to_stage_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng to_stage. |
+| `moved_by` | `uuid` | Có | `-` | Lưu trữ dữ liệu thuộc tính moved_by. |
+| `duration_seconds` | `bigint` | Không | `-` | seconds spent in the previous stage |
+| `moved_at` | `timestamptz` | Có | `now()` | Thời gian thực hiện hành động moved. |
+
+#### Bảng: `sales.quotations`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `quotation_number` | `varchar(20)` | Có | `-` | Lưu trữ dữ liệu thuộc tính quotation_number. |
+| `deal_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng deal. |
+| `status` | `varchar(20)` | Có | `'Draft'` | Trạng thái hiện tại của quy trình (vd: Active, Completed, Pending...). |
+| `sub_total` | `decimal(18,2)` | Có | `0` | Lưu trữ dữ liệu thuộc tính sub_total. |
+| `tax_rate` | `decimal(5,2)` | Có | `0` | Lưu trữ dữ liệu thuộc tính tax_rate. |
+| `tax_amount` | `decimal(18,2)` | Có | `0` | Lưu trữ dữ liệu thuộc tính tax_amount. |
+| `discount_amount` | `decimal(18,2)` | Có | `0` | Lưu trữ dữ liệu thuộc tính discount_amount. |
+| `total` | `decimal(18,2)` | Có | `0` | Lưu trữ dữ liệu thuộc tính total. |
+| `valid_until` | `date` | Không | `-` | Lưu trữ dữ liệu thuộc tính valid_until. |
+| `note` | `text` | Không | `-` | Lưu trữ dữ liệu thuộc tính note. |
+| `sent_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động sent. |
+| `created_by` | `uuid` | Có | `-` | Khóa ngoại liên kết tới User thực hiện hành động tạo. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+
+#### Bảng: `sales.quotation_items`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `quotation_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng quotation. |
+| `product_id` | `uuid` | Không | `-` | nullable — custom line item |
+| `product_name` | `varchar(200)` | Có | `-` | Lưu trữ dữ liệu thuộc tính product_name. |
+| `quantity` | `int` | Có | `1` | Lưu trữ dữ liệu thuộc tính quantity. |
+| `unit_price` | `decimal(18,2)` | Có | `-` | Lưu trữ dữ liệu thuộc tính unit_price. |
+| `discount` | `decimal(5,2)` | Có | `0` | Lưu trữ dữ liệu thuộc tính discount. |
+| `total_price` | `decimal(18,2)` | Có | `-` | Lưu trữ dữ liệu thuộc tính total_price. |
+
+### Module / Schema: `Support`
+
+#### Bảng: `identity.users`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `-` | Khóa chính (Primary Key) định danh duy nhất. |
+
+#### Bảng: `customer.customers`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `-` | Khóa chính (Primary Key) định danh duy nhất. |
+
+#### Bảng: `customer.contacts`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `-` | Khóa chính (Primary Key) định danh duy nhất. |
+
+#### Bảng: `sales.products`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `-` | Khóa chính (Primary Key) định danh duy nhất. |
+
+#### Bảng: `support.slas`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `name` | `varchar(200)` | Có | `-` | Tên gọi/Tiêu đề của đối tượng. |
+| `description` | `text` | Không | `-` | Mô tả chi tiết/Nội dung văn bản dài. |
+| `priority` | `varchar(20)` | Có | `-` | Mức độ ưu tiên (Low, Medium, High). |
+| `first_response_hours` | `int` | Có | `-` | Lưu trữ dữ liệu thuộc tính first_response_hours. |
+| `resolution_hours` | `int` | Có | `-` | Lưu trữ dữ liệu thuộc tính resolution_hours. |
+| `business_hours_only` | `boolean` | Có | `true` | Lưu trữ dữ liệu thuộc tính business_hours_only. |
+| `escalation_rules` | `jsonb` | Không | `-` | Lưu trữ dữ liệu thuộc tính escalation_rules. |
+
+#### Bảng: `support.tickets`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `ticket_number` | `varchar(20)` | Có | `-` | Lưu trữ dữ liệu thuộc tính ticket_number. |
+| `customer_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng customer. |
+| `contact_id` | `uuid` | Không | `-` | Khóa ngoại liên kết tới bảng contact. |
+| `subject` | `varchar(300)` | Có | `-` | Tiêu đề chính của loại hoạt động (Task, Email, Call...). |
+| `description` | `text` | Không | `-` | Mô tả chi tiết/Nội dung văn bản dài. |
+| `category` | `varchar(30)` | Có | `'Question'` | Lưu trữ dữ liệu thuộc tính category. |
+| `priority` | `varchar(20)` | Có | `'Medium'` | Mức độ ưu tiên (Low, Medium, High). |
+| `status` | `varchar(20)` | Có | `'New'` | Trạng thái hiện tại của quy trình (vd: Active, Completed, Pending...). |
+| `assigned_to` | `uuid` | Không | `-` | User ID của người được phân công phụ trách. |
+| `sla_id` | `uuid` | Không | `-` | Khóa ngoại liên kết tới bảng sla. |
+| `first_response_at` | `timestamptz` | Không | `-` | set on first agent message |
+| `resolved_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động resolved. |
+| `closed_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động closed. |
+| `sla_response_deadline` | `timestamptz` | Không | `-` | = created_at + sla.first_response_hours |
+| `sla_resolve_deadline` | `timestamptz` | Không | `-` | = created_at + sla.resolution_hours |
+| `satisfaction_rating` | `int` | Không | `-` | 1-5; collected after Closed via CSAT survey |
+| `satisfaction_comment` | `varchar(1000)` | Không | `-` | Lưu trữ dữ liệu thuộc tính satisfaction_comment. |
+| `tags` | `text[]` | Không | `-` | Lưu trữ dữ liệu thuộc tính tags. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+| `updated_at` | `timestamptz` | Không | `-` | Thời điểm bản ghi được cập nhật lần cuối. |
+
+#### Bảng: `support.ticket_messages`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `ticket_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng ticket. |
+| `sender_id` | `uuid` | Không | `-` | NULL for external customer without account |
+| `sender_type` | `varchar(20)` | Có | `'Agent'` | Lưu trữ dữ liệu thuộc tính sender_type. |
+| `sender_name` | `varchar(100)` | Không | `-` | display name for portal / unauthenticated senders |
+| `content` | `text` | Có | `-` | Nội dung chi tiết (Text, HTML). |
+| `is_internal` | `boolean` | Có | `false` | Lưu trữ dữ liệu thuộc tính is_internal. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+
+#### Bảng: `support.upsell_opportunities`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `customer_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng customer. |
+| `type` | `varchar(20)` | Có | `'Upsell'` | Phân loại dữ liệu (Enum/String). |
+| `title` | `varchar(300)` | Có | `-` | Lưu trữ dữ liệu thuộc tính title. |
+| `description` | `text` | Không | `-` | Mô tả chi tiết/Nội dung văn bản dài. |
+| `product_id` | `uuid` | Không | `-` | Khóa ngoại liên kết tới bảng product. |
+| `estimated_value` | `decimal(18,2)` | Không | `-` | Lưu trữ dữ liệu thuộc tính estimated_value. |
+| `status` | `varchar(20)` | Có | `'Identified'` | Trạng thái hiện tại của quy trình (vd: Active, Completed, Pending...). |
+| `identified_by` | `uuid` | Có | `-` | Lưu trữ dữ liệu thuộc tính identified_by. |
+| `assigned_to` | `uuid` | Không | `-` | User ID của người được phân công phụ trách. |
+| `converted_deal_id` | `uuid` | Không | `-` | soft ref → sales.deals (no FK); set when Accepted → new Deal created |
+| `proposed_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động proposed. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+
+#### Bảng: `support.customer_surveys`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `customer_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng customer. |
+| `contact_id` | `uuid` | Không | `-` | Khóa ngoại liên kết tới bảng contact. |
+| `type` | `varchar(10)` | Có | `-` | NPS | CSAT |
+| `score` | `int` | Không | `-` | NPS: 0-10 (Detractor<7, Passive 7-8, Promoter 9-10). CSAT: 1-5 |
+| `feedback` | `text` | Không | `-` | Lưu trữ dữ liệu thuộc tính feedback. |
+| `ticket_id` | `uuid` | Không | `-` | Khóa ngoại liên kết tới bảng ticket. |
+| `status` | `varchar(20)` | Có | `'Sent'` | Trạng thái hiện tại của quy trình (vd: Active, Completed, Pending...). |
+| `sent_at` | `timestamptz` | Có | `now()` | Thời gian thực hiện hành động sent. |
+| `responded_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động responded. |
+| `expired_at` | `timestamptz` | Không | `-` | Thời gian thực hiện hành động expired. |
+
+#### Bảng: `support.knowledge_base_articles`
+
+| Tên trường | Kiểu dữ liệu | Bắt buộc | Default | Ý nghĩa (Giải thích) |
+|---|---|---|---|---|
+| `id` | `uuid` | Có | `uuid_generate_v4()` | Khóa chính (Primary Key) định danh duy nhất. |
+| `title` | `varchar(300)` | Có | `-` | Lưu trữ dữ liệu thuộc tính title. |
+| `content` | `text` | Có | `-` | Markdown or HTML |
+| `category` | `varchar(100)` | Không | `-` | Lưu trữ dữ liệu thuộc tính category. |
+| `tags` | `text[]` | Không | `-` | Lưu trữ dữ liệu thuộc tính tags. |
+| `view_count` | `int` | Có | `0` | Lưu trữ dữ liệu thuộc tính view_count. |
+| `helpful_count` | `int` | Có | `0` | Lưu trữ dữ liệu thuộc tính helpful_count. |
+| `is_published` | `boolean` | Có | `false` | Lưu trữ dữ liệu thuộc tính is_published. |
+| `author_id` | `uuid` | Có | `-` | Khóa ngoại liên kết tới bảng author. |
+| `created_at` | `timestamptz` | Có | `now()` | Thời điểm bản ghi được tạo hệ thống. |
+| `updated_at` | `timestamptz` | Không | `-` | Thời điểm bản ghi được cập nhật lần cuối. |
