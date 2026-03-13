@@ -108,6 +108,19 @@ Hệ thống CRM có **9 actors** chính:
 
 ### 2.1 Kiến trúc đề xuất: Modular Monolith + Clean Architecture
 
+Hệ thống được tổ chức theo kiểu **Modular Monolith** — một đơn vị triển khai duy nhất nhưng được chia thành các module độc lập, có ranh giới rõ ràng theo từng nghiệp vụ (Marketing, Customer, Sales, Activities, Support). Mỗi module sở hữu riêng schema database, logic nghiệp vụ và lớp dữ liệu của mình. Bên trong từng module, **Clean Architecture** (kiến trúc phân lớp) được áp dụng theo thứ tự: Domain → Application → Infrastructure → Presentation, với quy tắc phụ thuộc một chiều (lớp ngoài phụ thuộc lớp trong, không chiều ngược lại). Các luồng xử lý lệnh và truy vấn được tách biệt thông qua CQRS + MediatR.
+
+**Lý do lựa chọn:**
+
+| Yêu cầu phi chức năng | Giải pháp kiến trúc |
+|---|---|
+| **Khả năng bảo trì** | Clean Architecture cô lập logic nghiệp vụ tại tầng Domain, không bị ràng buộc bởi framework hay database |
+| **Khả năng mở rộng (đội nhóm)** | Mỗi module có ranh giới rõ ràng, các developer có thể làm việc song song trên từng module mà ít xung đột |
+| **Khả năng mở rộng (runtime)** | Redis backplane + SignalR cho phép scale ngang tầng thông báo mà không cần tách monolith |
+| **Tái sử dụng** | `BuildingBlocks.Domain` chứa các value object, base entity, domain event dùng chung cho toàn hệ thống |
+| **Khả năng kiểm thử** | CQRS tách rời đọc/ghi; handler tầng Application là class C# thuần, dễ unit test mà không cần khởi động infrastructure |
+| **Lộ trình nâng cấp** | Modular Monolith có thể tách dần thành microservices theo từng module khi hệ thống lớn hơn, rủi ro thấp |
+
 **Lý do chọn Modular Monolith thay vì Microservices:**
 
 - Team nhỏ (course project), tránh over-engineering.

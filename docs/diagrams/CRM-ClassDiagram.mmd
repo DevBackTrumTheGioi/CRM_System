@@ -1,0 +1,212 @@
+classDiagram
+  direction LR
+
+  class BaseEntity {
+    +Guid Id
+    +DateTime CreatedAt
+    +DateTime UpdatedAt
+  }
+
+  class User {
+    +Guid Id
+    +string FullName
+    +string Email
+    +string Role
+  }
+
+  class Campaign {
+    +string Name
+    +string Description
+    +CampaignType Type
+    +CampaignStatus Status
+    +decimal Budget
+    +decimal ActualCost
+    +DateTime StartDate
+    +DateTime EndDate
+  }
+
+  class CampaignChannel {
+    +Guid CampaignId
+    +ChannelType ChannelType
+    +string Configuration
+    +decimal Budget
+  }
+
+  class Lead {
+    +string FirstName
+    +string LastName
+    +string Email
+    +string Phone
+    +string Company
+    +LeadSource Source
+    +LeadStatus Status
+    +int Score
+    +Guid AssignedTo
+    +Guid CampaignId
+    +Guid ConvertedCustomerId
+  }
+
+  class Deal {
+    +string Name
+    +DealStage Stage
+    +decimal Amount
+    +DateTime ExpectedCloseDate
+    +Guid LeadId
+    +Guid CustomerId
+    +Guid OwnerId
+  }
+
+  class Customer {
+    +string Name
+    +string Email
+    +string Phone
+    +CustomerTier Tier
+    +int HealthScore
+    +DateTime LastInteractionAt
+  }
+
+  class Activity {
+    +ActivityType Type
+    +string Title
+    +string Notes
+    +DateTime DueDate
+    +ActivityStatus Status
+    +Guid AssignedTo
+  }
+
+  class Ticket {
+    +string Subject
+    +string Description
+    +TicketPriority Priority
+    +TicketStatus Status
+    +Guid CustomerId
+    +Guid AssignedTo
+    +DateTime DueAt
+  }
+
+  class Notification {
+    +Guid UserId
+    +string Title
+    +string Message
+    +bool IsRead
+    +DateTime SentAt
+  }
+
+  BaseEntity <|-- Campaign
+  BaseEntity <|-- CampaignChannel
+  BaseEntity <|-- Lead
+  BaseEntity <|-- Deal
+  BaseEntity <|-- Customer
+  BaseEntity <|-- Activity
+  BaseEntity <|-- Ticket
+  BaseEntity <|-- Notification
+
+  Campaign "1" --> "many" CampaignChannel : has
+  Campaign "1" --> "many" Lead : generates
+  User "1" --> "many" Lead : assigned
+
+  Lead "0..1" --> "1" Customer : converts_to
+  Lead "1" --> "0..many" Deal : creates
+
+  Customer "1" --> "0..many" Deal : owns
+  Customer "1" --> "0..many" Ticket : opens
+  User "1" --> "0..many" Deal : owns
+  User "1" --> "0..many" Activity : assigned
+  User "1" --> "0..many" Ticket : handles
+  User "1" --> "0..many" Notification : receives
+
+  class CampaignType {
+    <<enumeration>>
+    Email
+    SMS
+    Social
+    Event
+    Mixed
+  }
+
+  class CampaignStatus {
+    <<enumeration>>
+    Draft
+    Active
+    Paused
+    Completed
+  }
+
+  class ChannelType {
+    <<enumeration>>
+    Email
+    SMS
+    Facebook
+    Google
+    LinkedIn
+  }
+
+  class LeadSource {
+    <<enumeration>>
+    Web
+    Referral
+    Campaign
+    ColdCall
+    Social
+    Event
+  }
+
+  class LeadStatus {
+    <<enumeration>>
+    New
+    Contacted
+    Qualified
+    Unqualified
+    Converted
+  }
+
+  class DealStage {
+    <<enumeration>>
+    Prospecting
+    Qualification
+    Proposal
+    Negotiation
+    Won
+    Lost
+  }
+
+  class CustomerTier {
+    <<enumeration>>
+    Standard
+    Premium
+    VIP
+  }
+
+  class ActivityType {
+    <<enumeration>>
+    Call
+    Email
+    Meeting
+    Task
+    Note
+  }
+
+  class ActivityStatus {
+    <<enumeration>>
+    Open
+    InProgress
+    Done
+    Cancelled
+  }
+
+  class TicketPriority {
+    <<enumeration>>
+    Low
+    Medium
+    High
+    Critical
+  }
+
+  class TicketStatus {
+    <<enumeration>>
+    New
+    Assigned
+    InProgress
+    Resolved
+    Closed
+  }

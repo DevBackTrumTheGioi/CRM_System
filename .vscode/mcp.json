@@ -1,8 +1,17 @@
 {
-  "mcpServers": {
-    "drawio": {
-      "command": "npx",
-      "args": ["-y", "drawio-mcp-server", "--editor"]
-    }
-  }
+	"servers": {
+		"supabase": {
+			"type": "stdio",
+			"command": "npx",
+			"args": [
+				"-y",
+				"@supabase/mcp-server-supabase@latest",
+				"--project-ref",
+				"pmuogebzpfvrgdgorakc"
+			],
+			"env": {
+				"SUPABASE_ACCESS_TOKEN": "sbp_fb121925c9b5d9a02fdf571049b665f684c9b8e0"
+			}
+		}
+	}
 }
